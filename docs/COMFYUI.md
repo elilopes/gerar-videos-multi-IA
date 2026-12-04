@@ -50,13 +50,13 @@ A lista de modelos mostra opções anunciadas pelos loaders padrão do ComfyUI (
 ### Memória visual e continuidade entre cenas
 
 1. Cadastre o personagem no projeto e adicione uma imagem de referência nítida. A imagem é persistida no registro do personagem; pode ser substituída na aba Gerar.
-2. Associe o personagem à cena no storyboard. Na aba **Gerar**, selecione o projeto, a cena e o personagem principal.
-3. Em **Produção multi-IA**, mantenha ativa a memória visual e a opção **Último frame da cena anterior**.
+2. Associe o personagem à cena no storyboard. Na aba **Produção multi-IA**, ative **Memória visual do personagem** neste projeto. Depois, na aba **Gerar**, selecione o projeto, a cena e o personagem principal. Se a memória estiver desativada, a imagem do personagem não será enviada.
+3. Em **Produção multi-IA**, ative separadamente **Continuidade automática entre cenas** e **Usar último frame da cena anterior**. Essa opção é independente da memória visual do personagem.
 4. Na aba **Workflows**, mapeie os campos **Nó Load Image do personagem** e **Nó Load Image da continuidade** para os dois nós específicos do grafo.
 5. Gere as cenas na ordem do storyboard. Ao concluir uma saída de vídeo compatível, o estúdio baixa o arquivo, decodifica o frame final no navegador, reduz a imagem para no máximo 1024 px e salva o JPEG no registro da cena.
 6. Ao gerar a cena seguinte, o frame salvo da cena imediatamente anterior é enviado ao nó de continuidade. Se o frame anterior não existir, o estúdio bloqueia o envio em vez de fingir que a continuidade foi aplicada.
 
-A bíblia visual e a descrição do personagem também são anexadas ao prompt. O condicionamento visual efetivo depende do workflow/modelo: o workflow precisa realmente consumir as imagens dos nós Load Image. Nesta versão, a imagem de referência é aplicada ao personagem principal selecionado para a cena.
+Quando a memória visual estiver ativada, a bíblia visual e a descrição do personagem também são anexadas ao prompt. Quando estiver desativada, esses dados não são anexados. O condicionamento visual efetivo depende do workflow/modelo: o workflow precisa realmente consumir as imagens dos nós Load Image. Nesta versão, a imagem de referência é aplicada ao personagem principal selecionado para a cena.
 
 O estúdio não tenta adivinhar o nó de texto ou a arquitetura do workflow. Campos sem mapeamento permanecem inalterados. O workflow pode conter nós personalizados que precisam estar instalados no servidor.
 
@@ -71,7 +71,7 @@ A aplicação só marca a execução como concluída quando o histórico do Comf
 - A aplicação envia workflows ComfyUI já configurados; não instala modelos ou custom nodes automaticamente.
 - GPU/VRAM só são exibidos quando a instância os informa por `/system_stats`.
 - Interpolação, upscaling, auditoria audiovisual e reenquadramento podem ser realizados por workflows específicos importados, mas a orquestração automática em cadeia ainda requer adaptadores de pós-produção.
-- A extração automática do último frame requer uma saída de vídeo no histórico do ComfyUI e um codec que o navegador consiga decodificar. Se a extração falhar, a geração permanece concluída, mas a cena não ganha referência temporal; a próxima geração que exigir continuidade será bloqueada.
+- A extração automática do último frame só é executada quando a continuidade entre cenas está ativada e requer uma saída de vídeo no histórico do ComfyUI e um codec que o navegador consiga decodificar. Se a extração falhar, a geração permanece concluída, mas a cena não ganha referência temporal; a próxima geração que exigir continuidade será bloqueada.
 - A compatibilidade de áudio, vídeo, dimensões e duração depende dos nós e modelos usados no workflow.
 
 ## API oficial

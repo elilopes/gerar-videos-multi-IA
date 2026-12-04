@@ -17,12 +17,25 @@ O projeto é a unidade raiz de todo o trabalho audiovisual. Não existem chats i
 - SQLite/cofre nativo planejados para desktop.
 - Backend remoto planejado para sincronização, jobs e cofre compartilhado.
 
-## Desenvolvimento
+## Iniciar sem digitar comandos
+
+Execute por duplo clique o iniciador correspondente na raiz:
+
+- **Windows:** `Iniciar-MultiAI-Windows.bat`
+- **Linux:** `Iniciar-MultiAI-Linux.sh`
+- **macOS:** `Iniciar-MultiAI-macOS.command`
+
+Os iniciadores verificam Node.js/npm, instalam as dependências na primeira execução e abrem o navegador. O terminal permanece aberto para mostrar logs e erros. Node.js LTS precisa estar instalado previamente.
+
+### Linha de comando (opcional)
+
 ```bash
 npm install
-npm run dev
+npm run start
 npm run build
 ```
+
+`npm run dev` continua disponível para desenvolvimento avançado.
 
 O histórico e a estrutura local de projetos, cenas, personagens, conversas, mensagens e vídeos estão preparados. A integração com modelos e APIs de geração será habilitada pelos adaptadores reais; a interface não simula respostas nem vídeos gerados.
 
@@ -78,3 +91,11 @@ Cada vídeo pode ter uma configuração própria salva no projeto, com resoluç�
 ## Integração ComfyUI
 
 Consulte [docs/COMFYUI.md](docs/COMFYUI.md) para instalação, CORS, conexão, workflows em API format, execução e limitações conhecidas.
+
+
+## Memória visual e continuidade opcionais por projeto
+- Em **Produção multi-IA**, memória visual do personagem e continuidade automática entre cenas são controles separados e começam desativados.
+- A memória visual, quando selecionada, inclui ficha visual, imagem de referência e bíblia visual no workflow ComfyUI. Exige mapeamento do nó Load Image do personagem.
+- A continuidade entre cenas, quando selecionada, extrai o último frame de cada vídeo concluído e o injeta na cena seguinte por outro nó Load Image. A primeira cena prepara a referência para a segunda.
+- Com os recursos desativados, as imagens de memória/continuidade não são enviadas e frames finais não são capturados para essa finalidade.
+- As escolhas são persistidas separadamente em cada projeto.
