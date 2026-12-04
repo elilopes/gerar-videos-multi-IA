@@ -1,0 +1,14 @@
+export type ProviderDefinition = {
+  id: string; name: string; category: 'Texto' | 'Imagem' | 'Vídeo' | 'Áudio';
+  capabilities: string[]; connection: 'planned' | 'adapter-ready';
+};
+export const providers: ProviderDefinition[] = [
+  { id: 'openai', name: 'OpenAI', category: 'Texto', capabilities: ['roteiro', 'resumo', 'texto'], connection: 'planned' },
+  { id: 'gemini', name: 'Google Gemini', category: 'Texto', capabilities: ['roteiro', 'análise', 'texto'], connection: 'planned' },
+  { id: 'claude', name: 'Anthropic Claude', category: 'Texto', capabilities: ['roteiro', 'contexto', 'texto'], connection: 'planned' },
+  { id: 'openai-image', name: 'OpenAI Images', category: 'Imagem', capabilities: ['text-to-image', 'referência'], connection: 'planned' },
+  { id: 'veo', name: 'Google Veo', category: 'Vídeo', capabilities: ['text-to-video', 'image-to-video'], connection: 'planned' },
+  { id: 'kling', name: 'Kling', category: 'Vídeo', capabilities: ['text-to-video', 'image-to-video'], connection: 'planned' },
+  { id: 'runway', name: 'Runway', category: 'Vídeo', capabilities: ['text-to-video', 'image-to-video'], connection: 'planned' },
+  { id: 'elevenlabs', name: 'ElevenLabs', category: 'Áudio', capabilities: ['voz', 'narração'], connection: 'planned' }
+];
