@@ -64,3 +64,12 @@ Cada vídeo pode ter uma configuração própria salva no projeto, com resoluç�
 - Modelos HF adicionados: `batteryphil/Wan2.2-TI2V-5B-PRIME-Quant` (vídeo T2V/I2V quantizado), `ajajali09/whisper_prime_v2.2` (transcrição de áudio), `Klevin/PRIME-3B-v2.2` (linguagem) e `One-2-3-45/code` (reconstrução de imagem para 3D, não vídeo).
 - O bucket `Drtamar/oa-prime-v2.2-flash-10-bucket` e o dataset `mvp-lab/LLaVA-OneVision-2.5-Streaming-Data` aparecem como recursos externos; não são tratados como repositórios de modelos para download pelo comando `hf download`.
 - As mensagens de execução como “Pensando...”, “Analisando...”, “Pesquisando na web...” e “Gerando...” só podem ser exibidas com fidelidade quando um adaptador real reportar a etapa correspondente. Atualmente o envio de conversa salva o prompt localmente; não existe execução de modelo conectada, portanto a interface não deve simular essas etapas.
+
+
+## Consulta automática de créditos e histórico por projeto
+- A página **Provedores de IA** consulta automaticamente o saldo ao abrir a lista quando a chave está no cofre do desktop. Também há atualização manual por provedor.
+- Consulta real integrada aos endpoints oficiais: Runway `GET /v1/organization` (`creditBalance`) e ElevenLabs `GET /v1/user/subscription` (`character_limit - character_count`, exibido como caracteres restantes).
+- OpenAI, Gemini, Anthropic, Veo, Kling, MiniMax e Hugging Face não recebem números estimados: quando não há endpoint oficial de saldo acessível com a credencial configurada, a interface informa que o saldo não é disponibilizado por API.
+- As chaves são lidas exclusivamente pelo backend Tauri a partir do cofre nativo; não são enviadas ao frontend nem armazenadas no navegador. A consulta exige o aplicativo desktop.
+- O **Histórico de vídeos do projeto** organiza os registros em ordem cronológica e permite filtrar gerados, em andamento, falhas e rascunhos. Rascunhos são configurações, não arquivos gerados.
+- Resoluções disponíveis: 240p, 480p, 720p, 1080p, 1440p e 4K. Qualidades disponíveis: Baixa, Padrão, Alta e Ultra.
