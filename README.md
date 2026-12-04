@@ -73,3 +73,8 @@ Cada vídeo pode ter uma configuração própria salva no projeto, com resoluç�
 - As chaves são lidas exclusivamente pelo backend Tauri a partir do cofre nativo; não são enviadas ao frontend nem armazenadas no navegador. A consulta exige o aplicativo desktop.
 - O **Histórico de vídeos do projeto** organiza os registros em ordem cronológica e permite filtrar gerados, em andamento, falhas e rascunhos. Rascunhos são configurações, não arquivos gerados.
 - Resoluções disponíveis: 240p, 480p, 720p, 1080p, 1440p e 4K. Qualidades disponíveis: Baixa, Padrão, Alta e Ultra.
+
+
+## Integração ComfyUI
+
+Consulte [docs/COMFYUI.md](docs/COMFYUI.md) para instalação, CORS, conexão, workflows em API format, execução e limitações conhecidas.
