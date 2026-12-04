@@ -1,5 +1,7 @@
 import Dexie, { type Table } from 'dexie';
 import type { Character, Project, Scene, Conversation, ChatMessage, GeneratedVideo, ProjectProductionSettings } from './types';
+type ComfyRunRecord={id:string;projectId?:string;promptId:string;workflowName:string;status:'queued'|'running'|'completed'|'failed'|'cancelled';createdAt:string;updatedAt:string;outputs:string[];error?:string};
+type ComfySettingsRecord={id:'default';baseUrl:string;workflowName:string;workflowJson:string;promptNodeId:string;promptInput:string;negativeNodeId:string;negativeInput:string;widthNodeId:string;widthInput:string;heightNodeId:string;heightInput:string;framesNodeId:string;framesInput:string;seedNodeId:string;seedInput:string};
 
 class FilmStudioDatabase extends Dexie {
   projects!:Table<Project,string>;
@@ -9,6 +11,8 @@ class FilmStudioDatabase extends Dexie {
   messages!:Table<ChatMessage,string>;
   videos!:Table<GeneratedVideo,string>;
   productionSettings!:Table<ProjectProductionSettings,string>;
+  comfyRuns!:Table<ComfyRunRecord,string>;
+  comfySettings!:Table<ComfySettingsRecord,string>;
   constructor(){
     super('multiai-film-studio');
     this.version(1).stores({
@@ -37,6 +41,12 @@ class FilmStudioDatabase extends Dexie {
       projects:'id, updatedAt', scenes:'id, projectId, status, createdAt', characters:'id, projectId, name',
       conversations:'id, projectId, updatedAt, createdAt', messages:'id, projectId, conversationId, role, createdAt',
       videos:'id, projectId, sceneId, status, createdAt', productionSettings:'projectId, mode, updatedAt'
+    });
+    this.version(5).stores({
+      projects:'id, updatedAt', scenes:'id, projectId, status, createdAt', characters:'id, projectId, name',
+      conversations:'id, projectId, updatedAt, createdAt', messages:'id, projectId, conversationId, role, createdAt',
+      videos:'id, projectId, sceneId, status, createdAt', productionSettings:'projectId, mode, updatedAt',
+      comfyRuns:'id, projectId, promptId, status, createdAt', comfySettings:'id'
     });
   }
 }

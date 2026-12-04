@@ -4,9 +4,10 @@ import { invoke, isTauri } from '@tauri-apps/api/core';
 import { db, makeId, now } from './lib/db';
 import { providers } from './lib/providers';
 import ProductionPlanner from './components/ProductionPlanner';
+import ComfyUIPage from './components/ComfyUIPage';
 import type { Character, Project, Scene, Conversation, ChatMessage, GeneratedVideo, VideoDuration, VideoQuality, VideoResolution, VideoVariants } from './lib/types';
 
-type GlobalPage = 'overview' | 'projects' | 'providers' | 'settings';
+type GlobalPage = 'overview' | 'projects' | 'providers' | 'comfyui' | 'settings';
 type ProjectSection = 'overview' | 'production' | 'storyboard' | 'characters' | 'conversations' | 'videos' | 'assets';
 const projectNav: {id: ProjectSection; label: string; icon: typeof Film}[] = [
   {id:'overview',label:'Visão do projeto',icon:Clapperboard},
@@ -105,12 +106,13 @@ export default function App() {
       <div className="nav-label">SISTEMA</div>
       <nav>
         <SideButton active={page==='providers'} icon={<Bot/>} label="Provedores de IA" onClick={()=>setPage('providers')}/>
+        <SideButton active={page==='comfyui'} icon={<Cpu/>} label="ComfyUI" onClick={()=>setPage('comfyui')}/>
         <SideButton active={page==='settings'} icon={<Settings/>} label="Configurações" onClick={()=>setPage('settings')}/>
       </nav>
       <div className="sidebar-bottom"><div className="storage-card"><div className="storage-head"><HardDrive size={16}/> Armazenamento</div><div className="storage-track"><span/></div><small>Conteúdo local neste dispositivo</small></div><div className="profile"><div className="profile-avatar">EL</div><span><b>Meu perfil</b><small>Workspace pessoal</small></span></div></div>
     </aside>
     <main className="main-area">
-      <header className="topbar"><div className="breadcrumbs">Estúdio <ChevronRight size={14}/><strong>{page==='projects'?(currentProject?.title||'Projetos'):page==='overview'?'Visão geral':page==='providers'?'Provedores de IA':'Configurações'}</strong>{page==='projects'&&currentProject&&<><ChevronRight size={14}/><span>{projectNav.find(n=>n.id===section)?.label}</span></>}</div>
+      <header className="topbar"><div className="breadcrumbs">Estúdio <ChevronRight size={14}/><strong>{page==='projects'?(currentProject?.title||'Projetos'):page==='overview'?'Visão geral':page==='providers'?'Provedores de IA':page==='comfyui'?'ComfyUI':'Configurações'}</strong>{page==='projects'&&currentProject&&<><ChevronRight size={14}/><span>{projectNav.find(n=>n.id===section)?.label}</span></>}</div>
         <div className="top-actions"><label className="search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar projetos..."/></label><button className="icon-button" title="Notificações"><Bell size={18}/></button><span className="top-divider"/><div className="runtime-toggle"><button className={runtime==='local'?'selected':''} onClick={()=>setRuntime('local')}><HardDrive size={14}/> Local</button><button className={runtime==='cloud'?'selected':''} onClick={()=>setRuntime('cloud')}><Cloud size={14}/> Nuvem</button></div></div>
       </header>
       <div className="content">
@@ -132,6 +134,7 @@ export default function App() {
           {section==='assets'&&<><ProjectReferencePanel project={currentProject} onUpload={saveProjectReferenceImage}/><div className="section-block"><div className="section-heading"><div><h2>Imagens de personagens</h2><p>Referências visuais persistentes para manter a identidade entre cenas e vídeos.</p></div><button className="text-button" onClick={()=>setSection('characters')}>Abrir elenco <ChevronRight size={15}/></button></div><div className="character-grid">{projectCharacters.filter(c=>c.referenceImage).map(c=><button className="character-card character-card-button" key={c.id} onClick={()=>setViewCharacter(c.id)}><div className="character-avatar"><img src={c.referenceImage} alt={c.name}/></div><div><strong>{c.name}</strong><p>Imagem de referência</p></div></button>)}</div></div></>}
         </>}
         {page==='providers'&&<><PageTitle title="Provedores de IA" subtitle="Credenciais seguras, endpoints e modelos locais para produção audiovisual." action={<button className="primary-button" onClick={()=>setProviderConfig('openai')}><KeyRound size={15}/> Configurar API e chaves</button>}/><div className="provider-list">{providers.map(p=><div className="provider-row" key={p.id}><div className="provider-icon"><Bot size={19}/></div><div className="provider-info"><strong>{p.name}</strong><small>{p.category} · {p.capabilities.join(' · ')}</small></div><ProviderCredits providerId={p.id}/><span className="planned-pill">Adaptador pendente</span><button className="secondary-button" onClick={()=>setProviderConfig(p.id)}>API / Key</button></div>)}</div><LocalModelManager onNotice={setNotice}/></>}
+        {page==='comfyui'&&<ComfyUIPage projects={projects} activeProjectId={activeProject} onProjectChange={setActiveProject} onNotice={setNotice}/>}
         {page==='settings'&&<><PageTitle title="Configurações" subtitle="Execução híbrida, armazenamento e segurança."/><div className="settings-grid"><Setting title="Execução" text="Execução local e em nuvem, selecionável por tarefa." value="Web e desktop · local e nuvem"/><button className="settings-card settings-action" onClick={()=>setProviderConfig('openai')}><div className="settings-icon"><KeyRound/></div><h3>API Keys e endpoints</h3><p>Cadastre chaves de provedores. No desktop, os segredos são armazenados no cofre de credenciais do sistema operacional.</p><span className="setting-value">Abrir configuração segura</span></button><Setting title="Sincronização" text="Projetos, conversas, cenas, personagens e vídeos sincronizados." value="Backend remoto pendente"/><Setting title="Contexto e tokens" text="Resumo persistente do projeto compartilhado entre conversas." value="Context Manager pendente"/></div></>}
       </div>
     </main>
