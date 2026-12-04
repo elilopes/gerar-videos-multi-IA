@@ -10,5 +10,7 @@ export const providers: ProviderDefinition[] = [
   { id: 'veo', name: 'Google Veo', category: 'Vídeo', capabilities: ['text-to-video', 'image-to-video'], connection: 'planned' },
   { id: 'kling', name: 'Kling', category: 'Vídeo', capabilities: ['text-to-video', 'image-to-video'], connection: 'planned' },
   { id: 'runway', name: 'Runway', category: 'Vídeo', capabilities: ['text-to-video', 'image-to-video'], connection: 'planned' },
-  { id: 'elevenlabs', name: 'ElevenLabs', category: 'Áudio', capabilities: ['voz', 'narração'], connection: 'planned' }
+  { id: 'elevenlabs', name: 'ElevenLabs', category: 'Áudio', capabilities: ['voz', 'narração'], connection: 'planned' },
+  { id: 'minimax', name: 'MiniMax', category: 'Vídeo', capabilities: ['text-to-video', 'image-to-video', 'áudio'], connection: 'planned' },
+  { id: 'huggingface', name: 'Hugging Face', category: 'Vídeo', capabilities: ['modelos abertos', 'downloads locais'], connection: 'planned' }
 ];
