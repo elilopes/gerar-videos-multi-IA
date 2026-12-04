@@ -45,6 +45,7 @@ async fn download_hf_model(app: AppHandle, model_id: String) -> Result<String, S
         ("wan21", "Wan-AI/Wan2.1-T2V-1.3B"),
         ("wan22", "Wan-AI/Wan2.2-TI2V-5B"),
         ("minimaxh3", "MiniMaxAI/MiniMax-H3"),
+        ("onlyflow", "obvious-research/onlyflow"),
     ];
     let repo = allowed.iter().find(|(id, _)| *id == model_id).map(|(_, repo)| *repo)
         .ok_or_else(|| "Modelo não autorizado para download.".to_string())?;

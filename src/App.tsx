@@ -145,7 +145,8 @@ const LOCAL_MODELS=[
  {id:'ltx2',name:'LTX-2',repo:'Lightricks/LTX-2',kind:'Modelo de vídeo · texto/imagem para vídeo',detail:'Modelo audiovisual aberto da Lightricks. O tamanho depende da variante.',url:'https://huggingface.co/Lightricks/LTX-2'},
  {id:'wan21',name:'Wan 2.1 · T2V 1.3B',repo:'Wan-AI/Wan2.1-T2V-1.3B',kind:'Modelo de vídeo · texto para vídeo',detail:'Checkpoint oficial de 1.3B, opção mais compacta da família Wan 2.1.',url:'https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B'},
  {id:'wan22',name:'Wan 2.2 · TI2V 5B',repo:'Wan-AI/Wan2.2-TI2V-5B',kind:'Modelo de vídeo · texto e imagem para vídeo',detail:'Checkpoint oficial de 5B, suporta T2V e I2V em 720p. Repositório com dezenas de GB.',url:'https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B'},
- {id:'minimaxh3',name:'MiniMax H3',repo:'MiniMaxAI/MiniMax-H3',kind:'Modelo audiovisual · vídeo e áudio',detail:'Modelo 33B. O workflow completo usa Context-IR/API; o checkpoint local Base tem requisitos elevados.',url:'https://huggingface.co/MiniMaxAI/MiniMax-H3'}
+ {id:'minimaxh3',name:'MiniMax H3',repo:'MiniMaxAI/MiniMax-H3',kind:'Modelo audiovisual · vídeo e áudio',detail:'Modelo 33B. O workflow completo usa Context-IR/API; o checkpoint local Base tem requisitos elevados.',url:'https://huggingface.co/MiniMaxAI/MiniMax-H3'},
+ {id:'onlyflow',name:'Obvious Research · OnlyFlow',repo:'obvious-research/onlyflow',kind:'Modelo de vídeo · fluxo óptico condicionado',detail:'Modelo experimental de pesquisa para controle de movimento; não é um gerador T2V moderno de uso geral.',url:'https://huggingface.co/obvious-research/onlyflow'}
 ];
 function ProviderConfigModal({providerId,onClose,onNotice}:{providerId:string;onClose:()=>void;onNotice:(message:string)=>void}){
  const provider=providers.find(p=>p.id===providerId)||{id:providerId,name:providerId,category:'IA',capabilities:[]};
