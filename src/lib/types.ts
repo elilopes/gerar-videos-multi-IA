@@ -1,6 +1,6 @@
 export type Project = { id:string; title:string; description:string; genre:string; referenceImage?:string; updatedAt:string };
-export type Scene = { id:string; projectId:string; title:string; synopsis:string; status:'draft'|'queued'|'generating'|'ready'; characterIds:string[]; createdAt:string; shotType?:string; cameraAngle?:string; cameraMovement?:string; durationSeconds?:number; providerId?:string };
-export type Character = { id:string; projectId:string; name:string; description:string; visualIdentity:string; referenceImage?:string };
+export type Scene = { id:string; projectId:string; title:string; synopsis:string; status:'draft'|'queued'|'generating'|'ready'; characterIds:string[]; createdAt:string; shotType?:string; cameraAngle?:string; cameraMovement?:string; durationSeconds?:number; providerId?:string; lastFrameImage?:string; lastFrameCapturedAt?:string; lastFrameFromVideoId?:string; continuitySourceSceneId?:string };
+export type Character = { id:string; projectId:string; name:string; description:string; visualIdentity:string; referenceImage?:string; referenceImageUpdatedAt?:string };
 export type Conversation = { id:string; projectId:string; title:string; createdAt:string; updatedAt:string; contextSummary?:string };
 export type ChatMessage = { id:string; projectId:string; conversationId:string; role:'user'|'assistant'|'system'; content:string; createdAt:string; tokenCount?:number };
 export type VideoResolution = '240p'|'480p'|'720p'|'1080p'|'1440p'|'4K';
