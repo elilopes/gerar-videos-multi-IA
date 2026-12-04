@@ -46,7 +46,7 @@ async fn download_hf_model(app: AppHandle, model_id: String) -> Result<String, S
         ("wan21i2v", "Wan-AI/Wan2.1-I2V-14B-480P"),
         ("wan22", "Wan-AI/Wan2.2-TI2V-5B"),
         ("minimaxh3", "MiniMaxAI/MiniMax-H3"),
-        ("onlyflow", "obvious-research/onlyflow"),
+        ("onlyflow", "obvious-research/onlyflow"),\n        ("wan22prime", "batteryphil/Wan2.2-TI2V-5B-PRIME-Quant"),\n        ("whisperprime", "ajajali09/whisper_prime_v2.2"),\n        ("prime3b", "Klevin/PRIME-3B-v2.2"),\n        ("one2345", "One-2-3-45/code"),
     ];
     let repo_owned = if let Some(value) = model_id.strip_prefix("custom:") {
         let parts: Vec<&str> = value.split("/").collect();
