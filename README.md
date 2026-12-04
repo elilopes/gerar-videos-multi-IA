@@ -1,34 +1,27 @@
 # MultiAI Film Studio
 
-Estúdio cinematográfico para criar filmes com múltiplos provedores de IA, cena por cena, com personagens reutilizáveis e gerenciamento de contexto.
+Estúdio exclusivo para criação de vídeos e filmes com múltiplos provedores de IA.
+
+## Regra central de organização
+O projeto é a unidade raiz de todo o trabalho audiovisual. Não existem chats independentes:
+- Cada conversa pertence obrigatoriamente a um projeto.
+- Cenas, personagens, vídeos gerados e arquivos de mídia pertencem a um projeto.
+- Vídeos podem ser associados também à cena de origem.
+- Personagens são reutilizáveis entre cenas do mesmo projeto.
+- Conversas podem compartilhar um resumo de contexto do projeto para reduzir tokens sem perder continuidade.
 
 ## Stack
-- React + TypeScript + Vite
-- Tauri 2 para desktop
-- Dexie / IndexedDB para persistência local no navegador
-- SQLite e cofre nativo planejados para runtime desktop
-- Backend remoto planejado para sincronização, credenciais compartilhadas e jobs em nuvem
+- React + TypeScript + Vite para web.
+- Tauri 2 para desktop.
+- Dexie / IndexedDB para persistência local.
+- SQLite/cofre nativo planejados para desktop.
+- Backend remoto planejado para sincronização, jobs e cofre compartilhado.
 
-## Requisitos
-- Node.js 20+
-- npm
-- Rust e dependências Tauri para empacotar desktop
-
-## Desenvolvimento web
+## Desenvolvimento
 ```bash
 npm install
 npm run dev
-```
-
-## Build
-```bash
 npm run build
 ```
 
-## Estado atual
-A fundação da interface está implementada: dashboard, projetos, cenas e personagens persistidos localmente no navegador. O catálogo de provedores é informativo; nenhum provedor é apresentado como conectado até que seus adaptadores reais sejam implementados e testados.
-
-As integrações de vídeo/imagem/áudio, sincronização em nuvem, armazenamento seguro de credenciais, conversas e compactação de contexto serão entregues em etapas posteriores. Não coloque API keys em variáveis expostas ao frontend ou em IndexedDB/localStorage.
-
-## Licença
-GPL-3.0.
+O histórico e a estrutura local de projetos, cenas, personagens, conversas, mensagens e vídeos estão preparados. A integração com modelos e APIs de geração será habilitada pelos adaptadores reais; a interface não simula respostas nem vídeos gerados.

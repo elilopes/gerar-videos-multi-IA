@@ -1,99 +1,144 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Film, Clapperboard, Users, Images, MessageSquare, Bot, Settings, Plus, Search, Bell, Cloud, HardDrive, Sparkles, MoreHorizontal, Play, Clock3, FolderOpen, ChevronRight, X, WandSparkles, ShieldCheck, CircleHelp } from 'lucide-react';
+import { Film, Clapperboard, Users, Images, MessageSquare, Bot, Settings, Plus, Search, Bell, Cloud, HardDrive, Sparkles, MoreHorizontal, Play, FolderOpen, ChevronRight, X, WandSparkles, ShieldCheck, Video, Send, ArrowLeft } from 'lucide-react';
 import { db, makeId, now } from './lib/db';
 import { providers } from './lib/providers';
-import type { Character, Project, Scene } from './lib/types';
+import type { Character, Project, Scene, Conversation, ChatMessage, GeneratedVideo } from './lib/types';
 
-type Page = 'overview' | 'projects' | 'storyboard' | 'characters' | 'assets' | 'conversations' | 'providers' | 'settings';
-const nav = [
-  { id: 'overview', label: 'Visão geral', icon: Clapperboard },
-  { id: 'projects', label: 'Meus filmes', icon: Film },
-  { id: 'storyboard', label: 'Storyboard', icon: Images },
-  { id: 'characters', label: 'Personagens', icon: Users },
-  { id: 'assets', label: 'Biblioteca de mídia', icon: FolderOpen },
-  { id: 'conversations', label: 'Conversas', icon: MessageSquare },
-  { id: 'providers', label: 'Central de IAs', icon: Bot },
-  { id: 'settings', label: 'Configurações', icon: Settings }
-] as const;
+type GlobalPage = 'overview' | 'projects' | 'providers' | 'settings';
+type ProjectSection = 'overview' | 'storyboard' | 'characters' | 'conversations' | 'videos' | 'assets';
+const projectNav: {id: ProjectSection; label: string; icon: typeof Film}[] = [
+  {id:'overview',label:'Visão do projeto',icon:Clapperboard},
+  {id:'storyboard',label:'Cenas e storyboard',icon:Images},
+  {id:'characters',label:'Personagens',icon:Users},
+  {id:'conversations',label:'Conversas',icon:MessageSquare},
+  {id:'videos',label:'Vídeos gerados',icon:Video},
+  {id:'assets',label:'Biblioteca de mídia',icon:FolderOpen}
+];
 
 export default function App() {
-  const [page, setPage] = useState<Page>('overview');
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [scenes, setScenes] = useState<Scene[]>([]);
-  const [characters, setCharacters] = useState<Character[]>([]);
-  const [activeProject, setActiveProject] = useState<string>('');
-  const [modal, setModal] = useState<'project' | 'scene' | 'character' | null>(null);
-  const [query, setQuery] = useState('');
-  const [notice, setNotice] = useState('');
-  const [runtime, setRuntime] = useState<'local' | 'cloud'>('local');
+  const [page,setPage]=useState<GlobalPage>('overview');
+  const [section,setSection]=useState<ProjectSection>('overview');
+  const [projects,setProjects]=useState<Project[]>([]);
+  const [scenes,setScenes]=useState<Scene[]>([]);
+  const [characters,setCharacters]=useState<Character[]>([]);
+  const [conversations,setConversations]=useState<Conversation[]>([]);
+  const [messages,setMessages]=useState<ChatMessage[]>([]);
+  const [videos,setVideos]=useState<GeneratedVideo[]>([]);
+  const [activeProject,setActiveProject]=useState('');
+  const [activeConversation,setActiveConversation]=useState('');
+  const [modal,setModal]=useState<'project'|'scene'|'character'|'conversation'|null>(null);
+  const [query,setQuery]=useState('');
+  const [notice,setNotice]=useState('');
+  const [runtime,setRuntime]=useState<'local'|'cloud'>('local');
+  const [draft,setDraft]=useState('');
 
-  const refresh = async () => {
-    const [p, s, c] = await Promise.all([db.projects.orderBy('updatedAt').reverse().toArray(), db.scenes.toArray(), db.characters.toArray()]);
-    setProjects(p); setScenes(s); setCharacters(c);
-    if (!activeProject && p[0]) setActiveProject(p[0].id);
+  const refresh=async()=>{
+    const [p,s,c,ch,m,v]=await Promise.all([
+      db.projects.orderBy('updatedAt').reverse().toArray(),db.scenes.toArray(),db.characters.toArray(),
+      db.conversations.toArray(),db.messages.toArray(),db.videos.toArray()
+    ]);
+    setProjects(p);setScenes(s);setCharacters(c);setConversations(ch);setMessages(m);setVideos(v);
+    if(!activeProject&&p[0])setActiveProject(p[0].id);
   };
-  useEffect(() => { void refresh(); }, []);
-  const currentProject = projects.find(p => p.id === activeProject);
-  const projectScenes = useMemo(() => scenes.filter(s => s.projectId === activeProject), [scenes, activeProject]);
-  const projectCharacters = useMemo(() => characters.filter(c => c.projectId === activeProject), [characters, activeProject]);
+  useEffect(()=>{void refresh();},[]);
+  const currentProject=projects.find(p=>p.id===activeProject);
+  const projectScenes=useMemo(()=>scenes.filter(s=>s.projectId===activeProject),[scenes,activeProject]);
+  const projectCharacters=useMemo(()=>characters.filter(c=>c.projectId===activeProject),[characters,activeProject]);
+  const projectConversations=useMemo(()=>conversations.filter(c=>c.projectId===activeProject),[conversations,activeProject]);
+  const projectVideos=useMemo(()=>videos.filter(v=>v.projectId===activeProject),[videos,activeProject]);
+  const currentConversation=conversations.find(c=>c.id===activeConversation&&c.projectId===activeProject);
+  const conversationMessages=messages.filter(m=>m.conversationId===activeConversation).sort((a,b)=>a.createdAt.localeCompare(b.createdAt));
+  const filteredProjects=projects.filter(p=>p.title.toLowerCase().includes(query.toLowerCase()));
 
-  const createProject = async (title: string, genre: string) => {
-    const project: Project = { id: makeId(), title, description: '', genre, updatedAt: now() };
-    await db.projects.add(project); setActiveProject(project.id); setModal(null); await refresh(); setPage('projects');
+  const openProject=(id:string,tab:ProjectSection='overview')=>{setActiveProject(id);setSection(tab);setActiveConversation('');setPage('projects');};
+  const createProject=async(title:string,genre:string)=>{
+    const p:Project={id:makeId(),title,description:'',genre,updatedAt:now()};
+    await db.projects.add(p);setModal(null);await refresh();openProject(p.id);
   };
-  const createScene = async (title: string, synopsis: string) => {
-    if (!activeProject) return;
-    await db.scenes.add({ id: makeId(), projectId: activeProject, title, synopsis, status: 'draft', characterIds: [], createdAt: now() });
-    setModal(null); await refresh(); setPage('storyboard');
+  const createScene=async(title:string,synopsis:string,characterIds:string[])=>{
+    if(!activeProject)return;
+    await db.scenes.add({id:makeId(),projectId:activeProject,title,synopsis,status:'draft',characterIds,createdAt:now()});
+    setModal(null);await refresh();setSection('storyboard');
   };
-  const createCharacter = async (name: string, description: string) => {
-    if (!activeProject) return;
-    await db.characters.add({ id: makeId(), projectId: activeProject, name, description, visualIdentity: description });
-    setModal(null); await refresh(); setPage('characters');
+  const createCharacter=async(name:string,description:string)=>{
+    if(!activeProject)return;
+    await db.characters.add({id:makeId(),projectId:activeProject,name,description,visualIdentity:description});
+    setModal(null);await refresh();setSection('characters');
   };
-  const filteredProjects = projects.filter(p => p.title.toLowerCase().includes(query.toLowerCase()));
+  const createConversation=async(title:string)=>{
+    if(!activeProject)return;
+    const c:Conversation={id:makeId(),projectId:activeProject,title,createdAt:now(),updatedAt:now()};
+    await db.conversations.add(c);setModal(null);await refresh();setActiveConversation(c.id);
+  };
+  const sendMessage=async()=>{
+    if(!draft.trim()||!currentConversation)return;
+    await db.messages.add({id:makeId(),projectId:activeProject,conversationId:currentConversation.id,role:'user',content:draft.trim(),createdAt:now()});
+    await db.conversations.update(currentConversation.id,{updatedAt:now()});
+    setDraft('');await refresh();
+  };
 
   return <div className="app-shell">
     <aside className="sidebar">
       <div className="brand"><div className="brand-mark"><Clapperboard size={21}/></div><div><strong>MultiAI</strong><span>FILM STUDIO</span></div></div>
-      <button className="workspace-switch"><span className="workspace-avatar">M</span><span><b>Meu estúdio</b><small>Workspace pessoal</small></span><MoreHorizontal size={17}/></button>
-      <div className="nav-label">PRODUÇÃO</div>
-      <nav>{nav.slice(0, 6).map(item => <button key={item.id} className={page === item.id ? 'nav-item active' : 'nav-item'} onClick={() => setPage(item.id)}><item.icon size={18}/>{item.label}</button>)}</nav>
-      <div className="nav-label">INTELIGÊNCIA ARTIFICIAL</div>
-      <nav>{nav.slice(6).map(item => <button key={item.id} className={page === item.id ? 'nav-item active' : 'nav-item'} onClick={() => setPage(item.id)}><item.icon size={18}/>{item.label}</button>)}</nav>
-      <div className="sidebar-bottom"><div className="storage-card"><div className="storage-head"><HardDrive size={16}/> Armazenamento local</div><div className="storage-track"><span/></div><small>Projetos salvos neste navegador</small></div><div className="profile"><div className="profile-avatar">EL</div><span><b>Meu perfil</b><small>Plano pessoal</small></span><Settings size={17}/></div></div>
+      <button className="workspace-switch"><span className="workspace-avatar">M</span><span><b>Meu estúdio</b><small>Produção audiovisual</small></span><MoreHorizontal size={17}/></button>
+      <div className="nav-label">ESTÚDIO</div>
+      <nav>
+        <SideButton active={page==='overview'} icon={<Clapperboard/>} label="Visão geral" onClick={()=>setPage('overview')}/>
+        <SideButton active={page==='projects'} icon={<Film/>} label="Projetos de vídeo" onClick={()=>setPage('projects')}/>
+      </nav>
+      {currentProject&&page==='projects'&&<><div className="nav-label">PROJETO ATUAL</div><nav>{projectNav.map(n=><SideButton key={n.id} active={section===n.id} icon={<n.icon/>} label={n.label} onClick={()=>setSection(n.id)}/>)}</nav></>}
+      <div className="nav-label">SISTEMA</div>
+      <nav>
+        <SideButton active={page==='providers'} icon={<Bot/>} label="Provedores de IA" onClick={()=>setPage('providers')}/>
+        <SideButton active={page==='settings'} icon={<Settings/>} label="Configurações" onClick={()=>setPage('settings')}/>
+      </nav>
+      <div className="sidebar-bottom"><div className="storage-card"><div className="storage-head"><HardDrive size={16}/> Armazenamento</div><div className="storage-track"><span/></div><small>Conteúdo local neste dispositivo</small></div><div className="profile"><div className="profile-avatar">EL</div><span><b>Meu perfil</b><small>Workspace pessoal</small></span></div></div>
     </aside>
     <main className="main-area">
-      <header className="topbar"><div className="breadcrumbs">Estúdio <ChevronRight size={14}/><strong>{nav.find(n => n.id === page)?.label}</strong></div><div className="top-actions"><label className="search"><Search size={16}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar projetos..."/></label><button className="icon-button" title="Ajuda"><CircleHelp size={18}/></button><button className="icon-button" title="Notificações"><Bell size={18}/></button><span className="top-divider"/><div className="runtime-toggle"><button className={runtime === 'local' ? 'selected' : ''} onClick={() => setRuntime('local')}><HardDrive size={14}/> Local</button><button className={runtime === 'cloud' ? 'selected' : ''} onClick={() => setRuntime('cloud')}><Cloud size={14}/> Nuvem</button></div></div></header>
+      <header className="topbar"><div className="breadcrumbs">Estúdio <ChevronRight size={14}/><strong>{page==='projects'?(currentProject?.title||'Projetos'):page==='overview'?'Visão geral':page==='providers'?'Provedores de IA':'Configurações'}</strong>{page==='projects'&&currentProject&&<><ChevronRight size={14}/><span>{projectNav.find(n=>n.id===section)?.label}</span></>}</div>
+        <div className="top-actions"><label className="search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar projetos..."/></label><button className="icon-button" title="Notificações"><Bell size={18}/></button><span className="top-divider"/><div className="runtime-toggle"><button className={runtime==='local'?'selected':''} onClick={()=>setRuntime('local')}><HardDrive size={14}/> Local</button><button className={runtime==='cloud'?'selected':''} onClick={()=>setRuntime('cloud')}><Cloud size={14}/> Nuvem</button></div></div>
+      </header>
       <div className="content">
-        {page === 'overview' && <><div className="welcome-row"><div><div className="eyebrow"><Sparkles size={14}/> SEU ESTÚDIO CRIATIVO</div><h1>Transforme ideias em <em>cinema.</em></h1><p>Crie filmes cena por cena, combinando diferentes inteligências artificiais.</p></div><button className="primary-button" onClick={() => setModal('project')}><Plus size={17}/> Novo filme</button></div>
-          <section className="stats-grid"><Stat label="Projetos" value={projects.length}/><Stat label="Cenas criadas" value={scenes.length}/><Stat label="Personagens" value={characters.length}/><Stat label="Provedores" value={providers.length}/></section>
-          <section className="section-block"><div className="section-heading"><div><h2>Continue produzindo</h2><p>Seus projetos recentes</p></div><button className="text-button" onClick={() => setPage('projects')}>Ver todos <ChevronRight size={15}/></button></div>
-            {projects.length === 0 ? <Empty title="Seu próximo filme começa aqui" description="Crie um projeto para organizar roteiro, cenas, personagens e gerações." action="Criar primeiro filme" onClick={() => setModal('project')}/> : <div className="project-grid">{filteredProjects.slice(0, 4).map(p => <button className="project-card" key={p.id} onClick={() => { setActiveProject(p.id); setPage('storyboard'); }}><div className="project-art"><Film size={27}/><span>{p.genre || 'Produção cinematográfica'}</span><MoreHorizontal size={18}/></div><div className="project-card-body"><strong>{p.title}</strong><small>{scenes.filter(s => s.projectId === p.id).length} cenas · {characters.filter(c => c.projectId === p.id).length} personagens</small></div></button>)}</div>}
+        {page==='overview'&&<><div className="welcome-row"><div><div className="eyebrow"><Sparkles size={14}/> ESTÚDIO DE PRODUÇÃO AUDIOVISUAL</div><h1>Transforme ideias em <em>cinema.</em></h1><p>Todos os roteiros, conversas, cenas e vídeos organizados dentro dos seus projetos.</p></div><button className="primary-button" onClick={()=>setModal('project')}><Plus size={17}/> Novo projeto</button></div>
+          <section className="stats-grid"><Stat label="Projetos" value={projects.length}/><Stat label="Cenas" value={scenes.length}/><Stat label="Personagens" value={characters.length}/><Stat label="Vídeos gerados" value={videos.length}/></section>
+          <section className="section-block"><div className="section-heading"><div><h2>Seus projetos de vídeo</h2><p>Cada projeto reúne conversas, cenas, personagens e resultados gerados.</p></div><button className="text-button" onClick={()=>setPage('projects')}>Ver projetos <ChevronRight size={15}/></button></div>
+            {projects.length===0?<Empty title="Comece seu primeiro projeto audiovisual" description="Crie um projeto. As conversas e todos os vídeos gerados ficarão vinculados a ele." action="Criar projeto" onClick={()=>setModal('project')}/>:<div className="project-grid">{filteredProjects.slice(0,4).map(p=><ProjectCard key={p.id} project={p} sceneCount={scenes.filter(s=>s.projectId===p.id).length} videoCount={videos.filter(v=>v.projectId===p.id).length} onClick={()=>openProject(p.id)}/>)}</div>}
           </section>
-          <section className="section-block"><div className="section-heading"><div><h2>Fluxo de produção</h2><p>Organize o trabalho do roteiro à montagem</p></div></div><div className="workflow-grid"><Workflow icon={<MessageSquare/>} title="Desenvolva a história" text="Estruture roteiro e contexto compartilhado."/><Workflow icon={<Users/>} title="Defina personagens" text="Reutilize identidades visuais entre cenas."/><Workflow icon={<Images/>} title="Crie o storyboard" text="Divida o filme em cenas e planos."/><Workflow icon={<WandSparkles/>} title="Gere com várias IAs" text="Escolha provedores por tarefa." /></div></section>
+          <section className="section-block"><div className="section-heading"><div><h2>Fluxo de produção</h2><p>Do conceito à biblioteca de vídeos finais.</p></div></div><div className="workflow-grid"><Workflow icon={<MessageSquare/>} title="Conversas do projeto" text="Desenvolva e refine a narrativa mantendo o contexto do filme."/><Workflow icon={<Users/>} title="Personagens consistentes" text="Reaproveite fichas e referências visuais em diferentes cenas."/><Workflow icon={<Images/>} title="Cenas independentes" text="Crie cenas separadas sem perder o contexto global do projeto."/><Workflow icon={<Video/>} title="Vídeos organizados" text="Todas as gerações e versões ficam na biblioteca do projeto."/></div></section>
         </>}
-        {page === 'projects' && <><PageTitle title="Meus filmes" subtitle="Projetos cinematográficos independentes." action={<button className="primary-button" onClick={() => setModal('project')}><Plus size={16}/> Novo filme</button>}/>{filteredProjects.length ? <div className="project-grid">{filteredProjects.map(p => <button className="project-card" key={p.id} onClick={() => {setActiveProject(p.id);setPage('storyboard');}}><div className="project-art"><Film size={27}/><span>{p.genre || 'Filme'}</span><MoreHorizontal size={18}/></div><div className="project-card-body"><strong>{p.title}</strong><small>{scenes.filter(s=>s.projectId===p.id).length} cenas</small></div></button>)}</div> : <Empty title="Nenhum filme encontrado" description="Crie um novo projeto ou ajuste sua busca." action="Criar filme" onClick={() => setModal('project')}/>}</>}
-        {page === 'storyboard' && <><PageTitle title="Storyboard" subtitle={currentProject ? currentProject.title : 'Selecione um projeto para organizar as cenas.'} action={<><select className="project-select" value={activeProject} onChange={e=>setActiveProject(e.target.value)}><option value="">Selecione um filme</option>{projects.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select><button className="primary-button" disabled={!activeProject} onClick={() => setModal('scene')}><Plus size={16}/> Nova cena</button></>}/>{projectScenes.length ? <div className="scene-grid">{projectScenes.map((s,i)=><article className="scene-card" key={s.id}><div className="scene-art"><span> CENA {String(i+1).padStart(2,'0')} </span><Play size={25}/></div><div className="scene-body"><div><strong>{s.title}</strong><small>{s.synopsis || 'Sem descrição'}</small></div><span className={'status '+s.status}>{s.status === 'draft' ? 'Rascunho' : s.status}</span></div></article>)}</div> : <Empty title="Storyboard vazio" description="Adicione cenas independentes e associe personagens do projeto." action="Adicionar primeira cena" onClick={() => setModal('scene')} />}</>}
-        {page === 'characters' && <><PageTitle title="Personagens" subtitle={currentProject ? 'Biblioteca de ' + currentProject.title : 'Selecione um filme para gerenciar seus personagens.'} action={<><select className="project-select" value={activeProject} onChange={e=>setActiveProject(e.target.value)}><option value="">Selecione um filme</option>{projects.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select><button className="primary-button" disabled={!activeProject} onClick={() => setModal('character')}><Plus size={16}/> Novo personagem</button></>}/>{projectCharacters.length ? <div className="character-grid">{projectCharacters.map(c=><article className="character-card" key={c.id}><div className="character-avatar"><Users size={27}/></div><div><strong>{c.name}</strong><p>{c.description || 'Sem descrição visual.'}</p></div></article>)}</div> : <Empty title="Sua biblioteca está vazia" description="Cadastre personagens para reutilizá-los em várias cenas do mesmo filme." action="Criar personagem" onClick={() => setModal('character')}/>}</>}
-        {page === 'assets' && <Empty title="Biblioteca de mídia" description="Imagens de referência, vídeos e áudios gerados serão organizados aqui." action="Ir para storyboard" onClick={() => setPage('storyboard')}/>}
-        {page === 'conversations' && <Empty title="Histórico de conversas" description="O histórico completo e os resumos de contexto serão associados aos projetos. A integração de conversas será habilitada na próxima etapa." action="Ver projetos" onClick={() => setPage('projects')}/>}
-        {page === 'providers' && <><PageTitle title="Central de IAs" subtitle="Catálogo inicial de provedores. As conexões reais serão ativadas pelos adaptadores de cada serviço."/><div className="provider-list">{providers.map(p=><div className="provider-row" key={p.id}><div className="provider-icon"><Bot size={19}/></div><div className="provider-info"><strong>{p.name}</strong><small>{p.category} · {p.capabilities.join(' · ')}</small></div><span className="planned-pill">Adaptador pendente</span><button className="secondary-button" onClick={()=>setNotice('A integração de '+p.name+' ainda não foi conectada. Nenhuma geração foi simulada.')}>Configurar</button></div>)}</div></>}
-        {page === 'settings' && <><PageTitle title="Configurações" subtitle="Execução híbrida, armazenamento e segurança."/><div className="settings-grid"><div className="settings-card"><div className="settings-icon"><HardDrive/></div><h3>Execução</h3><p>Escolha entre execução local, remota ou automática por tarefa.</p><span className="setting-value">Local e nuvem · seleção manual disponível</span></div><div className="settings-card"><div className="settings-icon"><ShieldCheck/></div><h3>Credenciais e API Keys</h3><p>Chaves pessoais e compartilhadas, protegidas por cofres locais ou remotos.</p><span className="setting-value">Cofre seguro necessário · não armazenamos chaves no navegador</span></div><div className="settings-card"><div className="settings-icon"><Cloud/></div><h3>Sincronização</h3><p>Sincronização opcional de projetos, cenas, personagens e mídia.</p><span className="setting-value">Backend de sincronização ainda não configurado</span></div><div className="settings-card"><div className="settings-icon"><Clock3/></div><h3>Histórico e contexto</h3><p>Preservação de conversas completas e snapshots compactos para reduzir tokens.</p><span className="setting-value">Módulo de contexto na próxima etapa</span></div></div></>}
+        {page==='projects'&&!currentProject&&<><PageTitle title="Projetos de vídeo" subtitle="O projeto é a unidade central: chats, cenas, personagens e vídeos sempre pertencem a um projeto." action={<button className="primary-button" onClick={()=>setModal('project')}><Plus size={16}/> Novo projeto</button>}/>{filteredProjects.length?<div className="project-grid">{filteredProjects.map(p=><ProjectCard key={p.id} project={p} sceneCount={scenes.filter(s=>s.projectId===p.id).length} videoCount={videos.filter(v=>v.projectId===p.id).length} onClick={()=>openProject(p.id)}/>)}</div>:<Empty title="Nenhum projeto encontrado" description="Crie um projeto para começar a produção do seu vídeo ou filme." action="Criar projeto" onClick={()=>setModal('project')}/>}</>}
+        {page==='projects'&&currentProject&&<><div className="project-heading"><button className="back-button" onClick={()=>{setActiveProject('');setActiveConversation('');}}><ArrowLeft size={15}/> Todos os projetos</button><div className="project-heading-row"><div><div className="eyebrow"><Film size={13}/> PROJETO DE VÍDEO · {currentProject.genre}</div><h1>{currentProject.title}</h1><p>Conversas, cenas, personagens e vídeos deste projeto.</p></div><button className="primary-button" onClick={()=>setModal(section==='storyboard'?'scene':section==='characters'?'character':'conversation')}><Plus size={16}/>{section==='storyboard'?'Nova cena':section==='characters'?'Personagem':'Nova conversa'}</button></div><div className="project-tabs">{projectNav.map(n=><button key={n.id} className={section===n.id?'active':''} onClick={()=>{setSection(n.id);setActiveConversation('');}}><n.icon size={15}/>{n.label}</button>)}</div></div>
+          {section==='overview'&&<><div className="stats-grid"><Stat label="Cenas" value={projectScenes.length}/><Stat label="Personagens" value={projectCharacters.length}/><Stat label="Conversas" value={projectConversations.length}/><Stat label="Vídeos" value={projectVideos.length}/></div><div className="project-summary-grid"><SummaryPanel title="Storyboard" detail={projectScenes.length+' cenas'} onClick={()=>setSection('storyboard')}/><SummaryPanel title="Conversas" detail={projectConversations.length+' conversas deste projeto'} onClick={()=>setSection('conversations')}/><SummaryPanel title="Personagens" detail={projectCharacters.length+' personagens reutilizáveis'} onClick={()=>setSection('characters')}/><SummaryPanel title="Vídeos gerados" detail={projectVideos.length+' arquivos de vídeo'} onClick={()=>setSection('videos')}/></div></>}
+          {section==='storyboard'&&<>{projectScenes.length?<div className="scene-grid">{projectScenes.map((s,i)=><article className="scene-card" key={s.id}><div className="scene-art"><span>CENA {String(i+1).padStart(2,'0')}</span><Play size={25}/></div><div className="scene-body"><div><strong>{s.title}</strong><small>{s.synopsis||'Sem descrição'} · {s.characterIds.length} personagens</small></div><span className={'status '+s.status}>{s.status==='draft'?'Rascunho':s.status}</span></div></article>)}</div>:<Empty title="Storyboard vazio" description="Adicione cenas independentes e associe personagens cadastrados neste projeto." action="Adicionar cena" onClick={()=>setModal('scene')}/>}</>}
+          {section==='characters'&&<>{projectCharacters.length?<div className="character-grid">{projectCharacters.map(c=><article className="character-card" key={c.id}><div className="character-avatar"><Users size={27}/></div><div><strong>{c.name}</strong><p>{c.description||'Sem descrição visual.'}</p></div></article>)}</div>:<Empty title="Biblioteca de personagens vazia" description="Cadastre personagens uma vez e reutilize-os em todas as cenas deste projeto." action="Criar personagem" onClick={()=>setModal('character')}/>}</>}
+          {section==='conversations'&&<>{currentConversation?<div className="chat-panel"><div className="chat-head"><div><button className="text-button" onClick={()=>setActiveConversation('')}><ArrowLeft size={14}/> Conversas do projeto</button><h2>{currentConversation.title}</h2><small>Esta conversa pertence ao projeto {currentProject.title}.</small></div></div><div className="chat-messages">{conversationMessages.length?conversationMessages.map(m=><div className={'chat-message '+m.role} key={m.id}><span>{m.role==='user'?'Você':'Assistente'}</span><p>{m.content}</p></div>):<p className="chat-empty">Comece a conversa. O histórico ficará salvo dentro deste projeto.</p>}</div><div className="chat-composer"><textarea value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Descreva a ideia, roteiro ou alteração que deseja..." rows={2}/><button className="primary-button" disabled={!draft.trim()} onClick={()=>void sendMessage()}><Send size={15}/> Enviar</button></div><p className="chat-disclaimer">Histórico local ativo. A conexão com modelos de IA será habilitada pelos adaptadores de provedores; nenhuma resposta artificial é simulada.</p></div>:<>{projectConversations.length?<div className="conversation-list">{projectConversations.sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).map(c=><button className="conversation-row" key={c.id} onClick={()=>setActiveConversation(c.id)}><div className="provider-icon"><MessageSquare size={18}/></div><div><strong>{c.title}</strong><small>Conversa deste projeto · {new Date(c.updatedAt).toLocaleString('pt-BR')}</small></div><ChevronRight size={17}/></button>)}</div>:<Empty title="Nenhuma conversa neste projeto" description="Crie conversas dentro do projeto para desenvolver roteiro, personagens e cenas com contexto compartilhado." action="Nova conversa" onClick={()=>setModal('conversation')}/>}</>}</>}
+          {section==='videos'&&<>{projectVideos.length?<div className="video-list">{projectVideos.map(v=><div className="video-row" key={v.id}><div className="video-thumb"><Video/></div><div><strong>{v.title}</strong><small>{v.sceneId?'Cena vinculada':'Vídeo do projeto'} · {v.provider} · {v.status}</small></div>{v.url&&<a href={v.url} target="_blank" rel="noreferrer">Abrir vídeo</a>}</div>)}</div>:<Empty title="Nenhum vídeo gerado ainda" description="Os vídeos criados pelas IAs serão armazenados aqui, vinculados ao projeto e, quando aplicável, à cena de origem." action="Ir para storyboard" onClick={()=>setSection('storyboard')}/>}</>}
+          {section==='assets'&&<Empty title="Biblioteca de mídia do projeto" description="Referências, imagens, áudio e arquivos usados ou gerados neste projeto ficarão reunidos aqui." action="Voltar ao projeto" onClick={()=>setSection('overview')}/>}
+        </>}
+        {page==='providers'&&<><PageTitle title="Provedores de IA" subtitle="Conectores de texto, imagem, vídeo e áudio para a produção audiovisual."/><div className="provider-list">{providers.map(p=><div className="provider-row" key={p.id}><div className="provider-icon"><Bot size={19}/></div><div className="provider-info"><strong>{p.name}</strong><small>{p.category} · {p.capabilities.join(' · ')}</small></div><span className="planned-pill">Integração pendente</span><button className="secondary-button" onClick={()=>setNotice('O adaptador de '+p.name+' ainda não foi conectado. Nenhuma geração foi simulada.')}>Configurar</button></div>)}</div></>}
+        {page==='settings'&&<><PageTitle title="Configurações" subtitle="Execução híbrida, armazenamento e segurança."/><div className="settings-grid"><Setting title="Execução" text="Execução local e em nuvem, selecionável por tarefa." value="Web e desktop · local e nuvem"/><Setting title="API Keys" text="Credenciais pessoais e compartilhadas protegidas por cofres seguros." value="Cofre local e cofre remoto planejados"/><Setting title="Sincronização" text="Projetos, conversas, cenas, personagens e vídeos sincronizados." value="Backend remoto pendente"/><Setting title="Contexto e tokens" text="Resumo persistente do projeto compartilhado entre conversas." value="Context Manager pendente"/></div></>}
       </div>
     </main>
-    {modal && <Modal kind={modal} onClose={() => setModal(null)} onProject={createProject} onScene={createScene} onCharacter={createCharacter}/>}
-    {notice && <div className="toast"><span>{notice}</span><button onClick={()=>setNotice('')}><X size={15}/></button></div>}
+    {modal&&<Modal kind={modal} characters={projectCharacters} onClose={()=>setModal(null)} onProject={createProject} onScene={createScene} onCharacter={createCharacter} onConversation={createConversation}/>}
+    {notice&&<div className="toast"><span>{notice}</span><button onClick={()=>setNotice('')}><X size={15}/></button></div>}
   </div>;
 }
 
-function Stat({label,value}:{label:string;value:number}) { return <div className="stat-card"><span>{label}</span><strong>{String(value).padStart(2,'0')}</strong><small>neste estúdio</small></div>; }
-function PageTitle({title,subtitle,action}:{title:string;subtitle:string;action?:ReactNode}) { return <div className="page-title"><div><h1>{title}</h1><p>{subtitle}</p></div>{action}</div>; }
-function Workflow({icon,title,text}:{icon:ReactNode;title:string;text:string}) { return <div className="workflow-card"><div>{icon}</div><strong>{title}</strong><p>{text}</p></div>; }
-function Empty({title,description,action,onClick}:{title:string;description:string;action:string;onClick:()=>void}) { return <div className="empty-state"><div className="empty-icon"><Clapperboard size={27}/></div><h3>{title}</h3><p>{description}</p><button className="primary-button" onClick={onClick}><Plus size={16}/>{action}</button></div>; }
-function Modal({kind,onClose,onProject,onScene,onCharacter}:{kind:'project'|'scene'|'character';onClose:()=>void;onProject:(title:string,genre:string)=>void;onScene:(title:string,synopsis:string)=>void;onCharacter:(name:string,description:string)=>void}) {
-  const [title,setTitle]=useState(''); const [detail,setDetail]=useState(''); const [genre,setGenre]=useState('Drama');
-  const config={project:{heading:'Criar novo filme',label:'Título do projeto',detail:'Gênero',placeholder:'Ex.: A Última Guerra',submit:'Criar projeto'},scene:{heading:'Adicionar cena',label:'Nome da cena',detail:'Resumo da ação',placeholder:'Ex.: O primeiro encontro',submit:'Adicionar cena'},character:{heading:'Novo personagem',label:'Nome do personagem',detail:'Descrição visual e características',placeholder:'Ex.: Maria — protagonista',submit:'Salvar personagem'}}[kind];
-  const submit=()=>{if(!title.trim())return;if(kind==='project')onProject(title.trim(),genre);if(kind==='scene')onScene(title.trim(),detail.trim());if(kind==='character')onCharacter(title.trim(),detail.trim());};
-  return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}><div className="modal"><div className="modal-head"><h2>{config.heading}</h2><button className="icon-button" onClick={onClose}><X size={18}/></button></div><label>{config.label}<input autoFocus value={title} onChange={e=>setTitle(e.target.value)} placeholder={config.placeholder}/></label><label>{config.detail}{kind==='project'?<select value={genre} onChange={e=>setGenre(e.target.value)}><option>Drama</option><option>Ficção científica</option><option>Fantasia</option><option>Terror</option><option>Ação</option><option>Documentário</option><option>Comédia</option></select>:<textarea value={detail} onChange={e=>setDetail(e.target.value)} placeholder="Descreva os detalhes..." rows={4}/>}</label><div className="modal-actions"><button className="secondary-button" onClick={onClose}>Cancelar</button><button className="primary-button" disabled={!title.trim()} onClick={submit}>{config.submit}</button></div></div></div>;
+function SideButton({active,icon,label,onClick}:{active:boolean;icon:ReactNode;label:string;onClick:()=>void}){return <button className={active?'nav-item active':'nav-item'} onClick={onClick}>{icon}{label}</button>}
+function Stat({label,value}:{label:string;value:number}){return <div className="stat-card"><span>{label}</span><strong>{String(value).padStart(2,'0')}</strong><small>neste estúdio</small></div>}
+function PageTitle({title,subtitle,action}:{title:string;subtitle:string;action?:ReactNode}){return <div className="page-title"><div><h1>{title}</h1><p>{subtitle}</p></div>{action}</div>}
+function Workflow({icon,title,text}:{icon:ReactNode;title:string;text:string}){return <div className="workflow-card"><div>{icon}</div><strong>{title}</strong><p>{text}</p></div>}
+function Empty({title,description,action,onClick}:{title:string;description:string;action:string;onClick:()=>void}){return <div className="empty-state"><div className="empty-icon"><Clapperboard size={27}/></div><h3>{title}</h3><p>{description}</p><button className="primary-button" onClick={onClick}><Plus size={16}/>{action}</button></div>}
+function ProjectCard({project,sceneCount,videoCount,onClick}:{project:Project;sceneCount:number;videoCount:number;onClick:()=>void}){return <button className="project-card" onClick={onClick}><div className="project-art"><Film size={27}/><span>{project.genre||'Produção cinematográfica'}</span><MoreHorizontal size={18}/></div><div className="project-card-body"><strong>{project.title}</strong><small>{sceneCount} cenas · {videoCount} vídeos</small></div></button>}
+function SummaryPanel({title,detail,onClick}:{title:string;detail:string;onClick:()=>void}){return <button className="summary-panel" onClick={onClick}><strong>{title}</strong><span>{detail}</span><ChevronRight size={16}/></button>}
+function Setting({title,text,value}:{title:string;text:string;value:string}){return <div className="settings-card"><div className="settings-icon"><ShieldCheck/></div><h3>{title}</h3><p>{text}</p><span className="setting-value">{value}</span></div>}
+function Modal({kind,characters,onClose,onProject,onScene,onCharacter,onConversation}:{kind:'project'|'scene'|'character'|'conversation';characters:Character[];onClose:()=>void;onProject:(title:string,genre:string)=>void;onScene:(title:string,synopsis:string,characterIds:string[])=>void;onCharacter:(name:string,description:string)=>void;onConversation:(title:string)=>void}){
+ const [title,setTitle]=useState('');const [detail,setDetail]=useState('');const [genre,setGenre]=useState('Drama');const [selected,setSelected]=useState<string[]>([]);
+ const config={project:{heading:'Novo projeto de vídeo',label:'Nome do projeto',placeholder:'Ex.: A Última Guerra',submit:'Criar projeto'},scene:{heading:'Nova cena',label:'Nome da cena',placeholder:'Ex.: A chegada à cidade',submit:'Adicionar cena'},character:{heading:'Novo personagem',label:'Nome do personagem',placeholder:'Ex.: Maria — protagonista',submit:'Salvar personagem'},conversation:{heading:'Nova conversa do projeto',label:'Assunto da conversa',placeholder:'Ex.: Desenvolvimento do roteiro',submit:'Criar conversa'}}[kind];
+ const submit=()=>{if(!title.trim())return;if(kind==='project')onProject(title.trim(),genre);if(kind==='scene')onScene(title.trim(),detail.trim(),selected);if(kind==='character')onCharacter(title.trim(),detail.trim());if(kind==='conversation')onConversation(title.trim());};
+ return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}><div className="modal"><div className="modal-head"><h2>{config.heading}</h2><button className="icon-button" onClick={onClose}><X size={18}/></button></div><label>{config.label}<input autoFocus value={title} onChange={e=>setTitle(e.target.value)} placeholder={config.placeholder}/></label>
+ {kind==='project'&&<label>Gênero<select value={genre} onChange={e=>setGenre(e.target.value)}>{['Drama','Ficção científica','Fantasia','Terror','Ação','Documentário','Comédia','Suspense'].map(x=><option key={x}>{x}</option>)}</select></label>}
+ {(kind==='scene'||kind==='character')&&<label>{kind==='scene'?'Resumo da cena':'Descrição visual e características'}<textarea value={detail} onChange={e=>setDetail(e.target.value)} placeholder="Descreva os detalhes..." rows={3}/></label>}
+ {kind==='scene'&&<div className="character-picker"><strong>Personagens desta cena</strong>{characters.length?characters.map(c=><label key={c.id}><input type="checkbox" checked={selected.includes(c.id)} onChange={e=>setSelected(old=>e.target.checked?[...old,c.id]:old.filter(id=>id!==c.id))}/>{c.name}</label>):<small>Cadastre personagens no projeto para associá-los às cenas.</small>}</div>}
+ <div className="modal-actions"><button className="secondary-button" onClick={onClose}>Cancelar</button><button className="primary-button" disabled={!title.trim()} onClick={submit}>{config.submit}</button></div></div></div>;
 }
