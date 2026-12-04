@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Clapperboard, Wand2, Save, AlertTriangle, Plus, Settings2 } from 'lucide-react';
 import { db, makeId, now } from '../lib/db';
 import { providers } from '../lib/providers';
@@ -14,15 +14,13 @@ export default function ProductionPlanner({project,scenes,characters,onRefresh,o
  const [settings,setSettings]=useState<ProjectProductionSettings>(()=>defaults(project.id));
  const [script,setScript]=useState('');
  const [busy,setBusy]=useState(false);
- const [saved,setSaved]=useState(false);
  const [sceneDrafts,setSceneDrafts]=useState<{title:string;synopsis:string;shotType:string;cameraMovement:string;duration:number}[]>([]);
  const [bible,setBible]=useState<VisualBible>({...emptyBible});
  useEffect(()=>{let alive=true;void db.productionSettings.get(project.id).then(v=>{if(alive){const next=v??defaults(project.id);setSettings(next);setBible(next.visualBible??{...emptyBible});}});return()=>{alive=false;};},[project.id]);
  const updateSettings=(patch:Partial<ProjectProductionSettings>)=>setSettings(s=>({...s,...patch,updatedAt:now()}));
  const analyze=()=>{const parts=splitScript(script);if(!parts.length){onNotice('Insira um roteiro com frases ou parágrafos suficientes para identificar cenas.');return;}setSceneDrafts(parts.map((synopsis,i)=>({title:'Cena '+String(scenes.length+i+1).padStart(2,'0')+' — '+synopsis.split(/\s+/).slice(0,5).join(' '),synopsis,shotType:inferShot(synopsis),cameraMovement:inferMovement(synopsis),duration:Math.max(5,Math.min(30,Math.ceil(synopsis.split(/\s+/).length/2)))})));onNotice(parts.length+' cenas sugeridas. Revise antes de adicionar ao storyboard.');};
- const save=async()=>{setBusy(true);try{const next={...settings,visualBible:bible,updatedAt:now()};await db.productionSettings.put(next);setSettings(next);setSaved(true);onNotice('Configurações de produção e bíblia visual salvas neste projeto.');}catch(e){onNotice('Falha ao salvar configurações: '+String(e));}finally{setBusy(false);}};
+ const save=async()=>{setBusy(true);try{const next={...settings,visualBible:bible,updatedAt:now()};await db.productionSettings.put(next);setSettings(next);onNotice('Configurações de produção e bíblia visual salvas neste projeto.');}catch(e){onNotice('Falha ao salvar configurações: '+String(e));}finally{setBusy(false);}};
  const addScenes=async()=>{if(!sceneDrafts.length)return;setBusy(true);try{await db.scenes.bulkAdd(sceneDrafts.map((s,i)=>({id:makeId(),projectId:project.id,title:s.title,synopsis:s.synopsis,status:'draft' as const,characterIds:[],createdAt:now(),shotType:s.shotType,cameraAngle:'Nível dos olhos',cameraMovement:s.cameraMovement,durationSeconds:s.duration})));setSceneDrafts([]);setScript('');await onRefresh();onNotice('Cenas adicionadas ao storyboard. Nenhuma geração de vídeo foi iniciada.');}catch(e){onNotice('Não foi possível adicionar as cenas: '+String(e));}finally{setBusy(false);}};
- const selectedProviders=useMemo(()=>videoProviders.filter(p=>p.connection==='adapter-ready'),[]);
  const modes:{id:ProductionMode;label:string;description:string}[]=[{id:'automatic',label:'Automático',description:'Seleciona provedor por capacidade, custo, disponibilidade e qualidade quando houver adaptadores ativos.'},{id:'manual',label:'Manual',description:'Define o provedor individualmente em cada cena.'},{id:'hybrid',label:'Híbrido',description:'Sugere um provedor automaticamente e permite substituição por cena.'},{id:'simultaneous',label:'Simultâneo',description:'Planeja enviar o mesmo prompt a vários provedores e comparar as saídas.'}];
  const bibleFields:[keyof VisualBible,string][]=[['characterAppearance','Aparência dos personagens'],['wardrobe','Roupas e acessórios'],['locations','Cenários e locais'],['lighting','Iluminação'],['colorPalette','Paleta de cores'],['cinematicStyle','Estilo cinematográfico']];
  return <div className="production-planner">
