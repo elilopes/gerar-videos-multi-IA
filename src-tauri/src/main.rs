@@ -37,6 +37,54 @@ fn remove_api_key(provider_id: String) -> Result<(), String> {
     }
 }
 
+
+#[tauri::command]
+async fn get_provider_credits(provider_id: String) -> Result<serde_json::Value, String> {
+    let checked_at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs().to_string();
+    let api_key = match secret_entry(&provider_id)?.get_password() {
+        Ok(value) => value,
+        Err(keyring::Error::NoEntry) => return Ok(serde_json::json!({
+            "provider_id": provider_id, "state": "unconfigured", "balance": null, "unit": "",
+            "label": "Nenhuma chave cadastrada", "used": null, "total": null,
+            "checked_at": checked_at, "message": "Cadastre uma API Key no cofre seguro."
+        })),
+        Err(e) => return Err(format!("Não foi possível ler a chave do cofre: {e}")),
+    };
+    let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(20)).build()
+        .map_err(|e| format!("Não foi possível preparar a consulta: {e}"))?;
+    let (balance, unit, label, used, total) = match provider_id.as_str() {
+        "runway" => {
+            let response = client.get("https://api.dev.runwayml.com/v1/organization").bearer_auth(&api_key)
+                .header("X-Runway-Version", "2024-11-06").send().await
+                .map_err(|e| format!("Falha de conexão com Runway: {e}"))?;
+            let status = response.status();
+            if !status.is_success() { let body=response.text().await.unwrap_or_default(); return Err(format!("Runway HTTP {}: {}",status,body.chars().take(500).collect::<String>())); }
+            let data: serde_json::Value=response.json().await.map_err(|e|format!("Resposta inválida do Runway: {e}"))?;
+            let value=data.get("creditBalance").and_then(|v|v.as_f64()).ok_or_else(||"A API Runway não retornou creditBalance.".to_string())?;
+            (value,"créditos".to_string(),"Saldo real da organização Runway".to_string(),None,None)
+        }
+        "elevenlabs" => {
+            let response=client.get("https://api.elevenlabs.io/v1/user/subscription").header("xi-api-key",&api_key)
+                .send().await.map_err(|e|format!("Falha de conexão com ElevenLabs: {e}"))?;
+            let status=response.status();
+            if !status.is_success(){let body=response.text().await.unwrap_or_default();return Err(format!("ElevenLabs HTTP {}: {}",status,body.chars().take(500).collect::<String>()));}
+            let data:serde_json::Value=response.json().await.map_err(|e|format!("Resposta inválida do ElevenLabs: {e}"))?;
+            let used=data.get("character_count").and_then(|v|v.as_f64()).ok_or_else(||"A API ElevenLabs não retornou character_count.".to_string())?;
+            let total=data.get("character_limit").and_then(|v|v.as_f64()).ok_or_else(||"A API ElevenLabs não retornou character_limit.".to_string())?;
+            ((total-used).max(0.0),"caracteres".to_string(),"Caracteres restantes no período de cobrança".to_string(),Some(used),Some(total))
+        }
+        _ => return Ok(serde_json::json!({
+            "provider_id": provider_id, "state": "unsupported", "balance": null, "unit": "",
+            "label": "Saldo não exposto por API para esta credencial", "used": null, "total": null,
+            "checked_at": checked_at, "message": "O provedor não disponibiliza endpoint oficial de saldo para esta chave. Nenhum valor foi estimado."
+        })),
+    };
+    Ok(serde_json::json!({
+        "provider_id": provider_id, "state": "ok", "balance": balance, "unit": unit,
+        "label": label, "used": used, "total": total, "checked_at": checked_at, "message": null
+    }))
+}
+
 #[tauri::command]
 async fn download_hf_model(app: AppHandle, model_id: String) -> Result<String, String> {
     let allowed = [
@@ -46,7 +94,11 @@ async fn download_hf_model(app: AppHandle, model_id: String) -> Result<String, S
         ("wan21i2v", "Wan-AI/Wan2.1-I2V-14B-480P"),
         ("wan22", "Wan-AI/Wan2.2-TI2V-5B"),
         ("minimaxh3", "MiniMaxAI/MiniMax-H3"),
-        ("onlyflow", "obvious-research/onlyflow"),\n        ("wan22prime", "batteryphil/Wan2.2-TI2V-5B-PRIME-Quant"),\n        ("whisperprime", "ajajali09/whisper_prime_v2.2"),\n        ("prime3b", "Klevin/PRIME-3B-v2.2"),\n        ("one2345", "One-2-3-45/code"),
+        ("onlyflow", "obvious-research/onlyflow"),
+        ("wan22prime", "batteryphil/Wan2.2-TI2V-5B-PRIME-Quant"),
+        ("whisperprime", "ajajali09/whisper_prime_v2.2"),
+        ("prime3b", "Klevin/PRIME-3B-v2.2"),
+        ("one2345", "One-2-3-45/code"),
     ];
     let repo_owned = if let Some(value) = model_id.strip_prefix("custom:") {
         let parts: Vec<&str> = value.split("/").collect();
@@ -85,7 +137,7 @@ async fn download_hf_model(app: AppHandle, model_id: String) -> Result<String, S
 
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![save_api_key, get_api_key_status, remove_api_key, download_hf_model])
+        .invoke_handler(tauri::generate_handler![save_api_key, get_api_key_status, remove_api_key, get_provider_credits, download_hf_model])
         .run(tauri::generate_context!())
         .expect("failed to run MultiAI Film Studio");
 }
