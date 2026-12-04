@@ -7,6 +7,6 @@ export type VideoResolution = '480p'|'720p'|'1080p'|'1440p'|'4K';
 export type VideoQuality = 'low'|'standard'|'high'|'ultra';
 export type VideoDuration = 5|10|15|30;
 export type VideoVariants = 1|2|3;
-export type GeneratedVideo = { id:string; projectId:string; sceneId?:string; title:string; provider:string; status:'draft'|'queued'|'generating'|'ready'|'failed'; resolution?:VideoResolution; quality?:VideoQuality; durationSeconds?:VideoDuration; variantsCount?:VideoVariants; sourceImage?:string; characterIds?:string[]; url?:string; createdAt:string };
+export type GeneratedVideo = { id:string; projectId:string; sceneId?:string; title:string; provider:string; status:'draft'|'queued'|'generating'|'ready'|'failed'; resolution?:VideoResolution; quality?:VideoQuality; durationSeconds?:VideoDuration; variantsCount?:VideoVariants; audioMode?:'with-audio'|'no-audio'; sourceImage?:string; characterIds?:string[]; url?:string; createdAt:string };
 export type ProviderCredential = { id:string; providerId:string; label:string; mode:'personal'|'shared'; storage:'local-vault'|'cloud-vault'; status:'unconfigured'|'configured' };
 export type WorkspaceMode = 'local-first'|'cloud-first'|'manual'|'automatic';
