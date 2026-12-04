@@ -95,7 +95,7 @@ async fn get_provider_credits(provider_id: String) -> Result<serde_json::Value, 
                     active += 1;
                 }
             }
-            (remaining,"unidades".to_string(),format!("{} pacote(s) ativo(s); consulta pode ter atraso de até 12 horas",active),Some(package_total),Some(package_total))
+            (remaining,"unidades".to_string(),format!("{} pacote(s) ativo(s); consulta pode ter atraso de até 12 horas",active),Some((package_total-remaining).max(0.0)),Some(package_total))
         }
         "minimax" => {
             let response=client.get("https://www.minimax.io/v1/token_plan/remains").bearer_auth(&api_key)
