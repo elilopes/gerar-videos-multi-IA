@@ -68,7 +68,7 @@ Cada vídeo pode ter uma configuração própria salva no projeto, com resoluç�
 
 ## Consulta automática de créditos e histórico por projeto
 - A página **Provedores de IA** consulta automaticamente o saldo ao abrir a lista quando a chave está no cofre do desktop. Também há atualização manual por provedor.
-- Consulta real integrada aos endpoints oficiais: Runway `GET /v1/organization` (`creditBalance`) e ElevenLabs `GET /v1/user/subscription` (`character_limit - character_count`, exibido como caracteres restantes).
+- Consulta real integrada aos endpoints oficiais: Runway `GET /v1/organization` (`creditBalance`), Kling `GET /account/costs` (soma de pacotes ativos; dados podem atrasar até 12h), MiniMax `GET /v1/token_plan/remains` (percentual de cota da janela/semana) e ElevenLabs `GET /v1/user/subscription` (`character_limit - character_count`, exibido como caracteres restantes).
 - OpenAI, Gemini, Anthropic, Veo, Kling, MiniMax e Hugging Face não recebem números estimados: quando não há endpoint oficial de saldo acessível com a credencial configurada, a interface informa que o saldo não é disponibilizado por API.
 - As chaves são lidas exclusivamente pelo backend Tauri a partir do cofre nativo; não são enviadas ao frontend nem armazenadas no navegador. A consulta exige o aplicativo desktop.
 - O **Histórico de vídeos do projeto** organiza os registros em ordem cronológica e permite filtrar gerados, em andamento, falhas e rascunhos. Rascunhos são configurações, não arquivos gerados.
