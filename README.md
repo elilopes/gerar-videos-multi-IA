@@ -37,3 +37,12 @@ Cada vídeo pode ter uma configuração própria salva no projeto, com resoluç�
 - Ao configurar cada vídeo, é possível selecionar vários personagens já cadastrados no projeto. Esses vínculos persistem para reutilização em episódios e sequências, mantendo a continuidade do elenco.
 - Imagens são validadas como arquivos de imagem e limitadas a 8 MB por arquivo; ficam armazenadas localmente no IndexedDB como referências do projeto/personagem.
 - As imagens e associações são metadados de continuidade. A aplicação ainda precisa enviar essas referências aos adaptadores dos provedores quando a geração real for integrada.
+
+
+## Geração imagem‑para‑vídeo e variantes
+- Anexe uma imagem de origem (até 8 MB) para servir como referência inicial da futura geração imagem‑para‑vídeo.
+- Qualidade: Baixa, Padrão, Alta ou Ultra.
+- Duração: 5, 10, 15 ou 30 segundos; o adaptador deverá validar os limites do provedor escolhido.
+- Quantidade solicitada: 1, 2 ou 3 variantes com o mesmo prompt e as mesmas referências.
+- Imagem, duração, qualidade e quantidade são persistidas no registro de configuração do vídeo no IndexedDB.
+- No estado atual, isto cria apenas um rascunho. Ainda não há execução imagem‑para‑vídeo, jobs simultâneos ou arquivos de saída; essas operações dependem de adaptadores reais. Nenhuma variante fictícia será exibida.
