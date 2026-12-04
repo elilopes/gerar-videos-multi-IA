@@ -6,7 +6,7 @@ import type { Character, Project, ProjectProductionSettings, ProductionMode, Sce
 import AdvancedVideoFeatures from './AdvancedVideoFeatures';
 
 const emptyBible:VisualBible={characterAppearance:'',wardrobe:'',locations:'',lighting:'',colorPalette:'',cinematicStyle:''};
-const defaultContinuity:VisualContinuitySettings={enabled:true,preserveFace:true,preserveBodyAndWardrobe:true,preserveLocations:true,preserveLightingAndPalette:true,preserveTemporalContinuity:true,usePreviousSceneLastFrame:false};
+const defaultContinuity:VisualContinuitySettings={enabled:true,preserveFace:true,preserveBodyAndWardrobe:true,preserveLocations:true,preserveLightingAndPalette:true,preserveTemporalContinuity:true,usePreviousSceneLastFrame:true};
 const defaultEnhancements:VideoEnhancementSettings={frameInterpolation:false,interpolationTargetFps:30,upscaling:false,upscalingTarget:'1080p',qualityAudit:true,auditDeformations:true,auditCharacterConsistency:true,auditCorruptedFrames:true,auditFlicker:true,auditAudio:true,socialAspectRatios:['16:9']};
 const mergeContinuity=(value:Partial<VisualContinuitySettings>):VisualContinuitySettings=>({...defaultContinuity,...value});
 const mergeEnhancements=(value:Partial<VideoEnhancementSettings>):VideoEnhancementSettings=>({...defaultEnhancements,...value});
