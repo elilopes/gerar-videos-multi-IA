@@ -73,6 +73,51 @@ async fn get_provider_credits(provider_id: String) -> Result<serde_json::Value, 
             let total=data.get("character_limit").and_then(|v|v.as_f64()).ok_or_else(||"A API ElevenLabs não retornou character_limit.".to_string())?;
             ((total-used).max(0.0),"caracteres".to_string(),"Caracteres restantes no período de cobrança".to_string(),Some(used),Some(total))
         }
+        "kling" => {
+            let now_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis();
+            let start_ms = now_ms.saturating_sub(365_u128 * 24 * 60 * 60 * 1000).to_string();
+            let end_ms = now_ms.to_string();
+            let response = client.get("https://api-singapore.klingai.com/account/costs")
+                .bearer_auth(&api_key).query(&[("start_time", start_ms.as_str()), ("end_time", end_ms.as_str())])
+                .send().await.map_err(|e| format!("Falha de conexão com Kling: {e}"))?;
+            let status = response.status();
+            if !status.is_success() { let body=response.text().await.unwrap_or_default(); return Err(format!("Kling HTTP {}: {}",status,body.chars().take(500).collect::<String>())); }
+            let data:serde_json::Value=response.json().await.map_err(|e|format!("Resposta inválida do Kling: {e}"))?;
+            let api_code=data.get("code").and_then(|v|v.as_i64()).unwrap_or(0);
+            if api_code != 0 { return Err(format!("Kling API {}: {}",api_code,data.get("message").and_then(|v|v.as_str()).unwrap_or("erro reportado pelo provedor"))); }
+            let packages=data.pointer("/data/resource_pack_subscribe_infos").and_then(|v|v.as_array())
+                .ok_or_else(||"A API Kling não retornou a lista de pacotes de recursos.".to_string())?;
+            let mut remaining=0.0_f64; let mut package_total=0.0_f64; let mut active=0_u64;
+            for package in packages {
+                if package.get("status").and_then(|v|v.as_str()) == Some("online") {
+                    remaining += package.get("remaining_quantity").and_then(|v|v.as_f64()).unwrap_or(0.0);
+                    package_total += package.get("total_quantity").and_then(|v|v.as_f64()).unwrap_or(0.0);
+                    active += 1;
+                }
+            }
+            (remaining,"unidades".to_string(),format!("{} pacote(s) ativo(s); consulta pode ter atraso de até 12 horas",active),Some(package_total),Some(package_total))
+        }
+        "minimax" => {
+            let response=client.get("https://www.minimax.io/v1/token_plan/remains").bearer_auth(&api_key)
+                .header("Content-Type","application/json").send().await
+                .map_err(|e|format!("Falha de conexão com MiniMax: {e}"))?;
+            let status=response.status();
+            if !status.is_success(){let body=response.text().await.unwrap_or_default();return Err(format!("MiniMax HTTP {}: {}",status,body.chars().take(500).collect::<String>()));}
+            let data:serde_json::Value=response.json().await.map_err(|e|format!("Resposta inválida do MiniMax: {e}"))?;
+            if let Some(code)=data.pointer("/base_resp/status_code").and_then(|v|v.as_i64()) {
+                if code != 0 { return Err(format!("MiniMax API {}: {}",code,data.pointer("/base_resp/status_msg").and_then(|v|v.as_str()).unwrap_or("chave ou plano não reconhecido"))); }
+            }
+            let rows=data.get("model_remains").and_then(|v|v.as_array()).ok_or_else(||"A API MiniMax não retornou model_remains. Verifique se a chave é de um Token Plan.".to_string())?;
+            let row=rows.iter().find(|r|r.get("model_name").and_then(|v|v.as_str()).map(|n|n.to_ascii_lowercase().contains("h3")||n.to_ascii_lowercase().contains("video")).unwrap_or(false))
+                .or_else(||rows.first()).ok_or_else(||"A API MiniMax não retornou cotas para esta conta.".to_string())?;
+            let percent=row.get("current_interval_remaining_percent").and_then(|v|v.as_f64())
+                .or_else(||row.get("current_weekly_remaining_percent").and_then(|v|v.as_f64()))
+                .ok_or_else(||"A resposta MiniMax não contém percentual de cota restante.".to_string())?;
+            let model_name=row.get("model_name").and_then(|v|v.as_str()).unwrap_or("modelo");
+            let weekly=row.get("current_weekly_remaining_percent").and_then(|v|v.as_f64());
+            let label=if let Some(weekly_percent)=weekly { format!("Cota restante de {} · janela atual; semanal: {:.0}%",model_name,weekly_percent) } else { format!("Cota restante de {} · janela atual",model_name) };
+            (percent,"%".to_string(),label,None,None)
+        }
         _ => return Ok(serde_json::json!({
             "provider_id": provider_id, "state": "unsupported", "balance": null, "unit": "",
             "label": "Saldo não exposto por API para esta credencial", "used": null, "total": null,
