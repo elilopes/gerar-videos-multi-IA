@@ -1,5 +1,5 @@
 export type Project = { id:string; title:string; description:string; genre:string; referenceImage?:string; updatedAt:string };
-export type Scene = { id:string; projectId:string; title:string; synopsis:string; status:'draft'|'queued'|'generating'|'ready'; characterIds:string[]; createdAt:string };
+export type Scene = { id:string; projectId:string; title:string; synopsis:string; status:'draft'|'queued'|'generating'|'ready'; characterIds:string[]; createdAt:string; shotType?:string; cameraAngle?:string; cameraMovement?:string; durationSeconds?:number; providerId?:string };
 export type Character = { id:string; projectId:string; name:string; description:string; visualIdentity:string; referenceImage?:string };
 export type Conversation = { id:string; projectId:string; title:string; createdAt:string; updatedAt:string; contextSummary?:string };
 export type ChatMessage = { id:string; projectId:string; conversationId:string; role:'user'|'assistant'|'system'; content:string; createdAt:string; tokenCount?:number };
@@ -10,3 +10,6 @@ export type VideoVariants = 1|2|3;
 export type GeneratedVideo = { id:string; projectId:string; sceneId?:string; title:string; provider:string; status:'draft'|'queued'|'generating'|'ready'|'failed'; resolution?:VideoResolution; quality?:VideoQuality; durationSeconds?:VideoDuration; variantsCount?:VideoVariants; audioMode?:'with-audio'|'no-audio'; sourceImage?:string; characterIds?:string[]; url?:string; createdAt:string };
 export type ProviderCredential = { id:string; providerId:string; label:string; mode:'personal'|'shared'; storage:'local-vault'|'cloud-vault'; status:'unconfigured'|'configured' };
 export type WorkspaceMode = 'local-first'|'cloud-first'|'manual'|'automatic';
+export type ProductionMode = 'automatic'|'manual'|'hybrid'|'simultaneous';
+export type VisualBible = { characterAppearance:string; wardrobe:string; locations:string; lighting:string; colorPalette:string; cinematicStyle:string };
+export type ProjectProductionSettings = { projectId:string; mode:ProductionMode; budgetLimit:number|null; maxParallel:number; maxRetries:number; fallbackProviderId:string; simultaneousProviderIds:string[]; sceneProviderIds:Record<string,string>; visualBible:VisualBible; updatedAt:string };
