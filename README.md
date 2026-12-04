@@ -52,7 +52,7 @@ Cada vídeo pode ter uma configuração própria salva no projeto, com resoluç�
 - O modal de provedores permite configurar Base URL, ID de modelo e API Key. Chaves são guardadas pelo cofre nativo do sistema operacional via Rust/keyring no desktop; não são persistidas em IndexedDB ou localStorage.
 - A interface web não aceita salvar segredos: o cofre de credenciais requer o aplicativo desktop Tauri.
 - O gerenciador local oferece download de repositórios oficiais Hugging Face por meio de `hf download`. Instale antes o CLI com `python -m pip install -U huggingface_hub`; o token Hugging Face pode ser salvo no provedor Hugging Face.
-- Modelos incluídos: Lightricks/LTX-2 e LTX-2.3, Wan-AI/Wan2.1-T2V-1.3B, Wan-AI/Wan2.2-TI2V-5B e MiniMaxAI/MiniMax-H3. Downloads podem ser muito grandes e exigem espaço, memória e GPU compatíveis.
+- Modelos incluídos: Lightricks/LTX-2 e LTX-2.3, Wan-AI/Wan2.1-T2V-1.3B e Wan2.1-I2V-14B-480P, Wan-AI/Wan2.2-TI2V-5B, MiniMaxAI/MiniMax-H3 e obvious-research/onlyflow. O gerenciador também aceita um ID de repositório Hugging Face fornecido pelo usuário, por exemplo para checkpoints GGUF. Downloads podem ser muito grandes e exigem espaço, memória e GPU compatíveis.
 - FramePack e Pinokio são aplicativos/launchers, não checkpoints. GGUF é um formato de quantização, não um modelo independente.
 - O download local não significa que o runtime de inferência ou os adaptadores de geração estejam instalados. A execução exige integração com os runtimes/workflows correspondentes.
 - Nomes ainda não identificados com segurança ("Obvious", "Ditor", "One 2.2" e "Prime 2.2") não recebem links/downloads inventados; precisam de identificação correta antes de serem adicionados ao catálogo.
