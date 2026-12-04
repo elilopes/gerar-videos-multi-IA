@@ -56,3 +56,11 @@ Cada vídeo pode ter uma configuração própria salva no projeto, com resoluç�
 - FramePack e Pinokio são aplicativos/launchers, não checkpoints. GGUF é um formato de quantização, não um modelo independente.
 - O download local não significa que o runtime de inferência ou os adaptadores de geração estejam instalados. A execução exige integração com os runtimes/workflows correspondentes.
 - Nomes ainda não identificados com segurança ("Obvious", "Ditor", "One 2.2" e "Prime 2.2") não recebem links/downloads inventados; precisam de identificação correta antes de serem adicionados ao catálogo.
+
+
+## Áudio por vídeo, créditos e recursos adicionais
+- Cada configuração de vídeo permite selecionar **Gerar vídeo com áudio** ou **Gerar vídeo sem áudio**. A opção fica persistida no rascunho; só terá efeito na geração quando o adaptador do provedor suportar essa configuração.
+- A tela de provedores mostra um campo de créditos com saldo manual opcional. O saldo não é consultado automaticamente: a maioria dos provedores não oferece uma API de créditos uniforme, e os adaptadores de consulta ainda não estão integrados. O valor manual fica no navegador/dispositivo e é identificado como manual.
+- Modelos HF adicionados: `batteryphil/Wan2.2-TI2V-5B-PRIME-Quant` (vídeo T2V/I2V quantizado), `ajajali09/whisper_prime_v2.2` (transcrição de áudio), `Klevin/PRIME-3B-v2.2` (linguagem) e `One-2-3-45/code` (reconstrução de imagem para 3D, não vídeo).
+- O bucket `Drtamar/oa-prime-v2.2-flash-10-bucket` e o dataset `mvp-lab/LLaVA-OneVision-2.5-Streaming-Data` aparecem como recursos externos; não são tratados como repositórios de modelos para download pelo comando `hf download`.
+- As mensagens de execução como “Pensando...”, “Analisando...”, “Pesquisando na web...” e “Gerando...” só podem ser exibidas com fidelidade quando um adaptador real reportar a etapa correspondente. Atualmente o envio de conversa salva o prompt localmente; não existe execução de modelo conectada, portanto a interface não deve simular essas etapas.
