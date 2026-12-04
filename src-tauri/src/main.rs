@@ -43,17 +43,27 @@ async fn download_hf_model(app: AppHandle, model_id: String) -> Result<String, S
         ("ltx23", "Lightricks/LTX-2.3"),
         ("ltx2", "Lightricks/LTX-2"),
         ("wan21", "Wan-AI/Wan2.1-T2V-1.3B"),
+        ("wan21i2v", "Wan-AI/Wan2.1-I2V-14B-480P"),
         ("wan22", "Wan-AI/Wan2.2-TI2V-5B"),
         ("minimaxh3", "MiniMaxAI/MiniMax-H3"),
         ("onlyflow", "obvious-research/onlyflow"),
     ];
-    let repo = allowed.iter().find(|(id, _)| *id == model_id).map(|(_, repo)| *repo)
-        .ok_or_else(|| "Modelo não autorizado para download.".to_string())?;
+    let repo_owned = if let Some(value) = model_id.strip_prefix("custom:") {
+        let parts: Vec<&str> = value.split("/").collect();
+        let valid_part = |part: &str| !part.is_empty() && part.len() <= 96 && part != "." && part != ".." && part.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c));
+        if parts.len() != 2 || !parts.iter().all(|part| valid_part(part)) {
+            return Err("ID de repositório inválido. Use organização/modelo, sem espaços ou caminhos.".into());
+        }
+        value.to_string()
+    } else {
+        allowed.iter().find(|(id, _)| *id == model_id).map(|(_, repo)| repo.to_string())
+            .ok_or_else(|| "Modelo não autorizado para download.".to_string())?
+    };
     let base = app.path().app_data_dir().map_err(|e| format!("Pasta de dados indisponível: {e}"))?;
-    let destination: PathBuf = base.join("models").join(repo.replace('/', "--"));
+    let destination: PathBuf = base.join("models").join(repo_owned.replace("/", "--"));
     fs::create_dir_all(&destination).map_err(|e| format!("Não foi possível criar a pasta de modelos: {e}"))?;
     let destination_text = destination.to_string_lossy().to_string();
-    let repo_owned = repo.to_string();
+    let repo_for_command = repo_owned.clone();
     let token = match secret_entry("huggingface")?.get_password() {
         Ok(value) => Some(value),
         Err(keyring::Error::NoEntry) => None,
@@ -61,7 +71,7 @@ async fn download_hf_model(app: AppHandle, model_id: String) -> Result<String, S
     };
     let output = tauri::async_runtime::spawn_blocking(move || {
         let mut command = Command::new("hf");
-        command.args(["download", &repo_owned, "--local-dir", &destination_text]);
+        command.args(["download", &repo_for_command, "--local-dir", &destination_text]);
         if let Some(token) = token { command.env("HF_TOKEN", token); }
         command.output()
     }).await.map_err(|e| format!("Falha ao iniciar o processo de download: {e}"))?
