@@ -1,10 +1,10 @@
-export type Project = { id:string; title:string; description:string; genre:string; updatedAt:string };
+export type Project = { id:string; title:string; description:string; genre:string; referenceImage?:string; updatedAt:string };
 export type Scene = { id:string; projectId:string; title:string; synopsis:string; status:'draft'|'queued'|'generating'|'ready'; characterIds:string[]; createdAt:string };
 export type Character = { id:string; projectId:string; name:string; description:string; visualIdentity:string; referenceImage?:string };
 export type Conversation = { id:string; projectId:string; title:string; createdAt:string; updatedAt:string; contextSummary?:string };
 export type ChatMessage = { id:string; projectId:string; conversationId:string; role:'user'|'assistant'|'system'; content:string; createdAt:string; tokenCount?:number };
 export type VideoResolution = '480p'|'720p'|'1080p'|'1440p'|'4K';
 export type VideoQuality = 'standard'|'high'|'ultra';
-export type GeneratedVideo = { id:string; projectId:string; sceneId?:string; title:string; provider:string; status:'draft'|'queued'|'generating'|'ready'|'failed'; resolution?:VideoResolution; quality?:VideoQuality; url?:string; createdAt:string };
+export type GeneratedVideo = { id:string; projectId:string; sceneId?:string; title:string; provider:string; status:'draft'|'queued'|'generating'|'ready'|'failed'; resolution?:VideoResolution; quality?:VideoQuality; characterIds?:string[]; url?:string; createdAt:string };
 export type ProviderCredential = { id:string; providerId:string; label:string; mode:'personal'|'shared'; storage:'local-vault'|'cloud-vault'; status:'unconfigured'|'configured' };
 export type WorkspaceMode = 'local-first'|'cloud-first'|'manual'|'automatic';

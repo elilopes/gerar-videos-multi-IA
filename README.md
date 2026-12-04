@@ -29,3 +29,11 @@ O histórico e a estrutura local de projetos, cenas, personagens, conversas, men
 
 ## Configuração individual de vídeo
 Cada vídeo pode ter uma configuração própria salva no projeto, com resolução (480p, 720p, 1080p, 1440p ou 4K), qualidade (Padrão, Alta ou Ultra) e associação opcional a uma cena. Enquanto os adaptadores reais de geração não estiverem conectados, essas configurações são armazenadas como rascunhos; nenhum job ou vídeo é simulado.
+
+
+## Referências visuais e continuidade de personagens
+- Cada projeto pode armazenar uma imagem de referência visual geral, reutilizável como guia para todas as cenas e vídeos do projeto.
+- A biblioteca de personagens permite cadastrar uma imagem de referência por personagem e abrir um visualizador com sua identidade visual, cenas e vídeos associados.
+- Ao configurar cada vídeo, é possível selecionar vários personagens já cadastrados no projeto. Esses vínculos persistem para reutilização em episódios e sequências, mantendo a continuidade do elenco.
+- Imagens são validadas como arquivos de imagem e limitadas a 8 MB por arquivo; ficam armazenadas localmente no IndexedDB como referências do projeto/personagem.
+- As imagens e associações são metadados de continuidade. A aplicação ainda precisa enviar essas referências aos adaptadores dos provedores quando a geração real for integrada.
