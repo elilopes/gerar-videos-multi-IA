@@ -25,3 +25,7 @@ npm run build
 ```
 
 O histórico e a estrutura local de projetos, cenas, personagens, conversas, mensagens e vídeos estão preparados. A integração com modelos e APIs de geração será habilitada pelos adaptadores reais; a interface não simula respostas nem vídeos gerados.
+
+
+## Configuração individual de vídeo
+Cada vídeo pode ter uma configuração própria salva no projeto, com resolução (480p, 720p, 1080p, 1440p ou 4K), qualidade (Padrão, Alta ou Ultra) e associação opcional a uma cena. Enquanto os adaptadores reais de geração não estiverem conectados, essas configurações são armazenadas como rascunhos; nenhum job ou vídeo é simulado.
