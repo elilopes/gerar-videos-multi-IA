@@ -1,6 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import type { Character, Project, Scene, Conversation, ChatMessage, GeneratedVideo, ProjectProductionSettings } from './types';
-type ComfyRunRecord={id:string;projectId?:string;sceneId?:string;characterId?:string;continuitySourceSceneId?:string;lastFrameCaptured?:boolean;promptId:string;workflowName:string;status:'queued'|'running'|'completed'|'failed'|'cancelled';createdAt:string;updatedAt:string;outputs:string[];error?:string};
+type ComfyRunRecord={id:string;projectId?:string;sceneId?:string;characterId?:string;continuitySourceSceneId?:string;captureLastFrame?:boolean;lastFrameCaptured?:boolean;promptId:string;workflowName:string;status:'queued'|'running'|'completed'|'failed'|'cancelled';createdAt:string;updatedAt:string;outputs:string[];error?:string};
 type ComfySettingsRecord={id:'default';baseUrl:string;workflowName:string;workflowJson:string;promptNodeId:string;promptInput:string;negativeNodeId:string;negativeInput:string;widthNodeId:string;widthInput:string;heightNodeId:string;heightInput:string;framesNodeId:string;framesInput:string;seedNodeId:string;seedInput:string;imageNodeId:string;imageInput:string;characterImageNodeId:string;characterImageInput:string;continuityImageNodeId:string;continuityImageInput:string};
 
 class FilmStudioDatabase extends Dexie {
