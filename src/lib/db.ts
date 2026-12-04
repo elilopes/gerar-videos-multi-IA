@@ -33,6 +33,11 @@ class FilmStudioDatabase extends Dexie {
       videos:'id, projectId, sceneId, status, createdAt',
       productionSettings:'projectId, mode, updatedAt'
     });
+    this.version(4).stores({
+      projects:'id, updatedAt', scenes:'id, projectId, status, createdAt', characters:'id, projectId, name',
+      conversations:'id, projectId, updatedAt, createdAt', messages:'id, projectId, conversationId, role, createdAt',
+      videos:'id, projectId, sceneId, status, createdAt', productionSettings:'projectId, mode, updatedAt'
+    });
   }
 }
 export const db=new FilmStudioDatabase();
