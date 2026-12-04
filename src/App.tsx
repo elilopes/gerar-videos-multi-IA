@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Film, Clapperboard, Users, Images, MessageSquare, Bot, Settings, Plus, Search, Bell, Cloud, HardDrive, Sparkles, MoreHorizontal, Play, FolderOpen, ChevronRight, X, WandSparkles, ShieldCheck, Video, Send, ArrowLeft } from 'lucide-react';
+import { Film, Clapperboard, Users, Images, MessageSquare, Bot, Settings, Plus, Search, Bell, Cloud, HardDrive, Sparkles, MoreHorizontal, Play, FolderOpen, ChevronRight, X, ShieldCheck, Video, Send, ArrowLeft } from 'lucide-react';
 import { db, makeId, now } from './lib/db';
 import { providers } from './lib/providers';
 import type { Character, Project, Scene, Conversation, ChatMessage, GeneratedVideo } from './lib/types';
